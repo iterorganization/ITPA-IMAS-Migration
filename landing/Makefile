@@ -35,9 +35,10 @@ $(optdir):
 		$(optdir)/nginx/snippets $(optdir)/nginx/https
 
 copy-files: $(optdir)
-	install -d -m 0755 $(optdir)/nginx/snippets $(optdir)/nginx/https
+	install -d -m 0755 $(optdir)/nginx/snippets $(optdir)/nginx/https $(optdir)/site/fonts
 	install -m 0644 docker-compose.yml docker-compose.https.yml $(optdir)/
-	install -m 0644 site/* $(optdir)/site/
+	install -m 0644 site/*.html site/*.css $(optdir)/site/
+	install -m 0644 site/fonts/* $(optdir)/site/fonts/
 	install -m 0644 nginx/templates/*.template $(optdir)/nginx/templates/
 	install -m 0644 nginx/snippets/*.conf $(optdir)/nginx/snippets/
 	install -m 0644 nginx/https/*.conf $(optdir)/nginx/https/
