@@ -1,13 +1,16 @@
 database:
+  alias: tau_e_lmode
   name: ITER L-mode Confinement Database
   version: LDB3.2
+  # No licence yet: a publication form is to be sent, then the data uploaded.
+  license: none (publication form pending)
   definitions: Kaye et al. (1997), Appendix B, pp. 1324-1327, https://doi.org/10.1088/0029-5515/37/9/I10.
     This defines LDB1.0; later fields and ambiguities are resolved individually from H-mode or ITPA2008 databases,
     or inferred from column names/values.
   paper: S. M. Kaye and the ITER Confinement Database Working Group, ITER L mode confinement database, Nuclear Fusion
     37 (1997), 1303-1328. https://doi.org/10.1088/0029-5515/37/9/I10
   csv:
-  - 'Source CSV TBD'
+  - ITERLDB3.2.csv (local file, not online)
   authors:
   - S. M. Kaye
   - ITER Confinement Database Working Group

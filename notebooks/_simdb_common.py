@@ -1,6 +1,5 @@
 """Shared SimDB data-access helpers for the notebooks."""
 
-
 import hashlib
 import logging
 import pathlib
@@ -22,6 +21,12 @@ from simdb.database.models.utils import unflatten_dict
 KEYS_PER_REQUEST = 40
 # Entries per page (simdb-result-limit header).
 PAGE_SIZE = 2000
+
+# Dataset aliases: the SimDB `dataset` value of each migrated database (database.alias in its sidecar).
+P_LH = "p_lh"  # International Global Threshold Database (IGDBTH), Martin et al. 2008
+P_LH_METAL = "p_lh_metal"  # Metal-Wall L-H Threshold Database (ITPA TC-26), Delabie et al. 2026
+TAU_E_HMODE = "tau_e_hmode"  # ITPA Global H-mode Confinement Database (DB5.2.3), Verdoolaege et al. 2021
+TAU_E_LMODE = "tau_e_lmode"  # ITER L-mode Confinement Database (LDB3.2), Kaye et al. 1997
 
 _from_hdf5: set[str] = set()  # aliases of pulses read from their HDF5 files
 _downloaded: set[str] = set()  # ... of which downloaded in this session (not cached)
@@ -55,7 +60,9 @@ class RemoteSimulation:
         return self._md
 
     def _read_metadata(self) -> dict:
-        return unflatten_dict({key: _convert(self.alias, key, value) for key, value in self._metadata.items() if key != "ids"})
+        return unflatten_dict(
+            {key: _convert(self.alias, key, value) for key, value in self._metadata.items() if key != "ids"}
+        )
 
     def _read_hdf5(self) -> dict:
         directory = self._db.fetch_files(self)
@@ -63,7 +70,9 @@ class RemoteSimulation:
         level = imas_log.level
         imas_log.setLevel(logging.WARNING)  # keep IMAS-Python's info messages out of the notebook output
         try:
-            with imas.DBEntry(f"imas:hdf5?path={directory.as_posix()}", "r") as entry:  # forward slashes, also on Windows
+            with imas.DBEntry(
+                f"imas:hdf5?path={directory.as_posix()}", "r"
+            ) as entry:  # forward slashes, also on Windows
                 md = _to_dict(entry.get("summary", autoconvert=False))
                 names = entry.list_all_occurrences("temporary")
                 variables = _temporary_variables(entry.get("temporary", autoconvert=False)) if len(names) else {}
@@ -109,7 +118,7 @@ class RemoteDB:
         """
         merged: dict[str, dict] = {}
         aliases: dict[str, str] = {}
-        # A bare `?dataset=` would replace the `dataset=tc26` filter; filtered keys are returned anyway.
+        # A bare `?dataset=` would replace the `dataset=p_lh_metal` filter; filtered keys are returned anyway.
         keys = [key for key in self.metadata_keys() if key not in filters]
         for start in range(0, len(keys), KEYS_PER_REQUEST):
             params = {**filters, **{key: "" for key in keys[start : start + KEYS_PER_REQUEST]}}
@@ -125,7 +134,7 @@ class RemoteDB:
         """The entry's IMAS output files in the local cache, downloaded through the API if missing.
 
         Same steps as SimDB's `RemoteAPI.pull_simulation` (file list from GET /file/<uuid>, bytes
-        from GET /file/download/<uuid>/<index>, SHA-1 check), without its per-file progress bars.
+        from GET /file/download/<uuid>/<index>, checksum check), without its per-file progress bars.
         """
         directory = self.cache / sim.uuid
         if (directory / ".complete").exists():
@@ -140,13 +149,15 @@ class RemoteDB:
             file_uuid = output["uuid"]["hex"] if isinstance(output["uuid"], dict) else str(output["uuid"])
             for index, info in enumerate(self.api.get(f"file/{file_uuid}").json()["files"]):
                 target = partial / info["path"].replace("\\", "/").rsplit("/", 1)[-1]  # server path, any OS
-                digest = hashlib.sha1()
+                # Recent SimDB servers store "<algorithm>:<hex>" (e.g. "sha1:..."), older ones the bare SHA-1 hex.
+                algorithm, _, expected = info["checksum"].rpartition(":")
+                digest = hashlib.new(algorithm or "sha1")
                 response = self.api.get(f"file/download/{file_uuid}/{index}", stream=True)
                 with target.open("wb") as f:
                     for chunk in response.iter_content(chunk_size=1 << 20):
                         digest.update(chunk)
                         f.write(chunk)
-                if digest.hexdigest() != info["checksum"]:
+                if digest.hexdigest() != expected:
                     raise IOError(f"{sim.alias}: checksum mismatch for {target.name}")
         (partial / ".complete").touch()
         shutil.rmtree(directory, ignore_errors=True)
@@ -183,8 +194,10 @@ def _convert(alias: str, key: str, value: Any) -> Any:
 
 def report() -> None:
     """Print how many multi-slice pulses were read from HDF5, and how many of them were downloaded now."""
-    print(f"{len(_from_hdf5)} multi-slice pulses read from their HDF5 files "
-          f"({len(_downloaded)} downloaded now, the rest from the cache)")
+    print(
+        f"{len(_from_hdf5)} multi-slice pulses read from their HDF5 files "
+        f"({len(_downloaded)} downloaded now, the rest from the cache)"
+    )
 
 
 def _is_range(value: Any) -> bool:
@@ -295,13 +308,14 @@ def path_str(md: dict, *keys: str, n: int) -> np.ndarray:
     return arr
 
 
-def query_selected(db: RemoteDB, dataset: str, selec_key: str, machine: Optional[str] = None, value: str = "1") -> list[Any]:
+def query_selected(
+    db: RemoteDB, dataset: str, selec_key: str, machine: Optional[str] = None, value: str = "1"
+) -> list[Any]:
     """Simulations for `dataset` (optionally restricted to `machine`) where unmapped.<selec_key>
     equals `value` in at least one time-slice."""
     target = float(value)
     return [
-        sim for sim in query_dataset(db, dataset, machine)
-        if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)
+        sim for sim in query_dataset(db, dataset, machine) if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)
     ]
 
 
