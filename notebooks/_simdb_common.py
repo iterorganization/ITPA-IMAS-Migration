@@ -134,7 +134,7 @@ class RemoteDB:
         """The entry's IMAS output files in the local cache, downloaded through the API if missing.
 
         Same steps as SimDB's `RemoteAPI.pull_simulation` (file list from GET /file/<uuid>, bytes
-        from GET /file/download/<uuid>/<index>, SHA-1 check), without its per-file progress bars.
+        from GET /file/download/<uuid>/<index>, checksum check), without its per-file progress bars.
         """
         directory = self.cache / sim.uuid
         if (directory / ".complete").exists():
@@ -149,13 +149,15 @@ class RemoteDB:
             file_uuid = output["uuid"]["hex"] if isinstance(output["uuid"], dict) else str(output["uuid"])
             for index, info in enumerate(self.api.get(f"file/{file_uuid}").json()["files"]):
                 target = partial / info["path"].replace("\\", "/").rsplit("/", 1)[-1]  # server path, any OS
-                digest = hashlib.sha1()
+                # Recent SimDB servers store "<algorithm>:<hex>" (e.g. "sha1:..."), older ones the bare SHA-1 hex.
+                algorithm, _, expected = info["checksum"].rpartition(":")
+                digest = hashlib.new(algorithm or "sha1")
                 response = self.api.get(f"file/download/{file_uuid}/{index}", stream=True)
                 with target.open("wb") as f:
                     for chunk in response.iter_content(chunk_size=1 << 20):
                         digest.update(chunk)
                         f.write(chunk)
-                if digest.hexdigest() != info["checksum"]:
+                if digest.hexdigest() != expected:
                     raise IOError(f"{sim.alias}: checksum mismatch for {target.name}")
         (partial / ".complete").touch()
         shutil.rmtree(directory, ignore_errors=True)
