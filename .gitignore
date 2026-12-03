@@ -16,6 +16,9 @@ resources/results/
 # Scratch notebooks
 notebooks/_notebooks/
 
+# Figures written by the notebooks
+notebooks/figs/
+
 # Excel lock files
 ~$*.xlsx
 

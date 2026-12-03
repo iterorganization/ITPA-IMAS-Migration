@@ -1,0 +1,32 @@
+// GitHub Codespaces / VS Code Dev Container for running the analysis notebooks unchanged.
+// Installs the notebook dependencies (imas-python with the imas-core HDF5 backend, SimDB from
+// GitHub), creates notebooks/figs/, and configures the `itpa` SimDB remote. See README.md.
+{
+  "name": "ITPA-IMAS-Migration notebooks",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  // Offered when the codespace is created; store it as a Codespaces secret to keep it across
+  // codespaces. Only the login name: the ITER password is asked when a notebook connects.
+  "secrets": {
+    "ITER_USERNAME": {
+      "description": "Your ITER login, used for the F5 login in front of itpea-db.iter.org"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    },
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        // Run each notebook from its own folder, so `import _simdb_common` and figs/ work as on a laptop.
+        "jupyter.notebookFileRoot": "${fileDirname}"
+      }
+    }
+  }
+}

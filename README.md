@@ -71,6 +71,25 @@ time-slice pulse. For a pulse with several time-slices `_simdb_common` downloads
 through the API into a cache (`~/.cache/itpa_simdb/`) and
 uses the full per-slice arrays. `sc.report()` counts the pulses read from HDF5.
 
+### In GitHub Codespaces
+
+The notebooks also run unchanged in a [GitHub Codespace](https://github.com/codespaces), set up by
+`.devcontainer/`: Python 3.12, `imas-python` (with the `imas-core` HDF5 backend), SimDB from GitHub, the
+`notebooks` extra and an `itpa` SimDB remote.
+
+1. Optional, once: add a Codespaces secret `ITER_USERNAME` with your ITER login (GitHub > Settings >
+   Codespaces > Secrets, available to this repository). Without it, configure the remote by hand (step 3).
+2. On the repository page: **Code > Codespaces > Create codespace on `<branch>`**. The first start installs
+   everything (a few minutes).
+3. Check in the terminal: `simdb remote config list` shows `itpa`. If not:
+   `simdb remote config new itpa https://itpea-db.iter.org/scenarios/api --firewall F5 --username <ITER login> --default`.
+4. Open a notebook, pick the Python 3.12 kernel and run it. The first SimDB call asks for your ITER password
+   (F5 login); the session cookie is then kept in the codespace.
+
+The codespace keeps its files (and the HDF5 cache) until it is deleted; stop it when done to save the free
+monthly hours. The notebooks that read the source CSVs (`original_data`, the CSV cell of `tau_e_lmode_analysis`)
+need those files in `resources/input/`, which is not in git.
+
 ## License
 
 LGPL-3.0-or-later. See [LICENSE.md](LICENSE.md).
