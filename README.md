@@ -43,6 +43,23 @@ value that does not match it is rejected.
 Pulses already on the server are skipped; `--replace` deletes and re-sends them, which needs the
 server's `admin` role. `--uploaded-by` sets the recorded uploader (default: your login name).
 
+To remove a whole dataset from the server, e.g. one uploaded under a former name (`tc26`, `2008`, `hmode`,
+`lmode`), use `delete_simdb_datasets`. It only lists the entries unless `--yes` is given, deletes only
+aliases starting with `<dataset>/` or `<dataset>-`, and needs the server's `admin` role:
+
+```bash
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode        # dry run
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode --yes  # delete
+```
+
+Deleted entries cannot be recovered: upload the replacements first and check the dry-run counts.
+
+Through the F5 (`--firewall F5`) the SimDB client sends no SimDB username, so the server sees `anonymous` and
+refuses deletes. Run the script on the server VM instead, against `http://localhost:5000` with the built-in `admin`
+user (password: `admin_password` in the server's `simdb.cfg`). It only needs the `simdb` package (Python >= 3.11):
+`simdb remote config new itpa-local http://localhost:5000 --username admin`, then
+`python src/itpa_imas_migration/delete_simdb_datasets.py --remote itpa-local tc26 2008 hmode lmode [--yes]`.
+
 ## Analysis notebooks
 
 The notebooks fetch their data from a SimDB server, through its REST API

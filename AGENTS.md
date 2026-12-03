@@ -22,6 +22,9 @@ idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --validate   # va
 idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx [-e p_lh_metal] [--simdb] [--per-time-slice] [-v] [--dd-version 4.1.1]
 idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa [--replace] [--uploaded-by NAME]
 
+# Delete whole datasets (e.g. former names) from a SimDB server: dry run unless --yes; needs the admin role
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode [--yes]
+
 # Blank crosswalk, or regenerate one for a new DD version keeping the manual columns
 generate-crosswalk [--dd-version 4.1.1] [--output out.xlsx] [--num-rows 200] [--from existing.xlsx]
 
