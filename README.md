@@ -33,8 +33,12 @@ only, pulses with several time-slices also with their HDF5 files written under
 `resources/results/<dataset>/` and uploaded:
 
 ```bash
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --remote itpa
+idsmigration -e p_lh_metal -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa
 ```
+
+`-e` is the dataset alias (`p_lh_metal`, `p_lh`, `tau_e_hmode`, `tau_e_lmode`), used as the SimDB `dataset`
+value and alias prefix. It can be left out: it defaults to `database.alias` in the crosswalk's sidecar, and a
+value that does not match it is rejected.
 
 Pulses already on the server are skipped; `--replace` deletes and re-sends them, which needs the
 server's `admin` role. `--uploaded-by` sets the recorded uploader (default: your login name).

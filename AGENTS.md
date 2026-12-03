@@ -18,9 +18,9 @@ script behaviour. Read it before changing either.
 pip install -e '.[dev]'          # Python >= 3.11; installs the two console scripts below
 
 # Migration: paths are relative to resources/input, resources/mappings, resources/results
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --validate   # validate only, write nothing
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx [--simdb] [--per-time-slice] [-v] [--dd-version 4.1.1]
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --remote itpa [--replace] [--uploaded-by NAME]
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --validate   # validate only, write nothing
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx [-e p_lh_metal] [--simdb] [--per-time-slice] [-v] [--dd-version 4.1.1]
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa [--replace] [--uploaded-by NAME]
 
 # Blank crosswalk, or regenerate one for a new DD version keeping the manual columns
 generate-crosswalk [--dd-version 4.1.1] [--output out.xlsx] [--num-rows 200] [--from existing.xlsx]

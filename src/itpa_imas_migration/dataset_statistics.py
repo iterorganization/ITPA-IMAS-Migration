@@ -6,9 +6,9 @@ automatic NA-marker detection, multi-signal sentinel detection, full categorical
 tables, and per-machine statistics. 
 
 Usage:
-    python idstools/scripts/temporary/dataset_statistics [-d tc26_data.csv]
-                                                      [--machine-col TOK]
-                                                      [-o resources/profiles]
+    python -m itpa_imas_migration.dataset_statistics [-d nfae39f2supp2.csv]
+                                                     [--machine-col TOK]
+                                                     [-o resources/profiles]
 """
 
 import argparse
@@ -276,7 +276,7 @@ def profile(data: pd.DataFrame, machine_col: str, dataset_name: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Per-column statistics profile of a dataset CSV.")
     parser.add_argument(
-        "-d", "--dataset", default="tc26_data.csv", help="CSV under resources/input/ (default: %(default)s)"
+        "-d", "--dataset", default="nfae39f2supp2.csv", help="CSV under resources/input/ (default: %(default)s)"
     )
     parser.add_argument("--machine-col", default=None, help="Machine column name (default: auto-detect)")
     parser.add_argument("-o", "--output-dir", default=str(ROOT / "resources" / "profiles"))

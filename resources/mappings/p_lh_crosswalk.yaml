@@ -1,11 +1,17 @@
 database:
-  name: ITPA International Global L-H Threshold Database (IGDBTH)
-  version: IGDBTH v4.7 (June 2021)
-  definitions: (Audrey Saltzman and Jerry Hughes, MIT, June 2021); public source URL TBD.
+  alias: p_lh
+  # Also called the International H-mode Threshold Database, or the ITPA L-H transition database (2021 pdf).
+  name: International Global Threshold Database (IGDBTH)
+  version: v4.7 (data 2007-08-27, description June 2021)
+  # No licence yet: a publication form is to be sent, then the data uploaded to Zenodo.
+  license: none (publication form pending)
+  # The description was adapted from a listing found online in 2009, which likely applied to IGDBTH v3.2.
+  definitions: IGDBTH4v7_db_description_2021.pdf (local file, not online; Audrey Saltzman and Jerry Hughes, MIT,
+    June 2021)
   paper: 'Y. R. Martin, T. Takizuka and ITPA CDBM H-mode Threshold Database Working Group, Power requirement for
     accessing the H-mode in ITER, J. Phys.: Conf. Ser. 123 (2008) 012033, https://doi.org/10.1088/1742-6596/123/1/012033'
   csv:
-  - Public source URL TBD.
+  - IGDBTH4v7_2007Aug27.csv (local file, not online)
   authors: []
   maintainers: []
 sentinels:
