@@ -14,6 +14,7 @@ services:
       - ./site:/usr/share/nginx/html:ro
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ${LANDING_ACL_DIR:-/etc/itpea-landing/acl}:/etc/nginx/acl:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     healthcheck:

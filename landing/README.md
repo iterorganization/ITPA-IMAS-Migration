@@ -12,6 +12,9 @@ The API rules copy the SimDB dashboard's own proxy
 (`docker/nginx/templates/snippets/location-simdb_proxy.conf.template` in SimDB-Dashboard),
 so the API behaves the same as through `/dashboard/`.
 
+API access rules: `nginx/templates/simdb-acl.conf.template`. The site-specific entries live on the VM in
+`/etc/itpea-landing/acl/*.map` (not in git); apply changes with `sudo make update`.
+
 ## Layout
 
 ```

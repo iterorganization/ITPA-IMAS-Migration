@@ -42,6 +42,7 @@ copy-files: $(optdir)
 	install -m 0644 nginx/templates/*.template $(optdir)/nginx/templates/
 	install -m 0644 nginx/snippets/*.conf $(optdir)/nginx/snippets/
 	install -m 0644 nginx/https/*.conf $(optdir)/nginx/https/
+	install -d -m 0750 $(etcdir)/acl
 
 install: copy-files
 	install -d -m 0755 $(etcdir)
