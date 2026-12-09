@@ -366,14 +366,28 @@ def path_str(md: dict, *keys: str, n: int) -> np.ndarray:
 
 
 def query_selected(
-    db: RemoteDB, dataset: str, selec_key: str, machine: Optional[str] = None, value: str = "1"
+    db: RemoteDB,
+    dataset: str,
+    selec_key: str,
+    machine: Optional[str] = None,
+    value: str = "1",
+    keys: Optional[Iterable[str]] = None,
+    parallel: bool = False,
 ) -> list[Any]:
     """Simulations for `dataset` (optionally restricted to `machine`) where unmapped.<selec_key>
-    equals `value` in at least one time-slice."""
+    equals `value` in at least one time-slice.
+
+    `keys`: metadata keys to fetch (see RemoteDB.query; unmapped.<selec_key> is added), None for all.
+    `parallel`: download the HDF5 files of the dataset's multi-slice pulses with prefetch() before
+    reading the flag, instead of one pulse at a time.
+    """
+    if keys is not None:
+        keys = [*keys, f"unmapped.{selec_key}"]
+    sims = query_dataset(db, dataset, machine, keys=keys)
+    if parallel:
+        prefetch(db, sims)
     target = float(value)
-    return [
-        sim for sim in query_dataset(db, dataset, machine) if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)
-    ]
+    return [sim for sim in sims if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)]
 
 
 def query_dataset(
