@@ -1,0 +1,36 @@
+# ITPA Parquet lake on the server VM
+
+A daily job that turns the migrated datasets in SimDB into one Parquet table per dataset (one row per
+time slice), served read-only by the landing page at `https://itpea-db.iter.org/data/<dataset>.parquet`.
+Notebooks read it with `sc.load_lake("<dataset>")` instead of querying SimDB pulse by pulse.
+
+```
+SimDB server :5000 ◄── landing nginx :8090 (internal, GET only, fixed user lake-exporter)
+                                ▲
+upload folder (read-only) ──► exporter container (itpa-lake-sync.service, daily timer)
+                                │  notebooks/export_lake.py: only new pulses, removes deleted/replaced
+                                ▼
+                         /srv/itpa-lake ──► landing nginx /data/ ──► F5 ──► notebooks
+```
+
+- **Metadata** comes from the SimDB API through the landing nginx's internal port (`landing/nginx/templates/internal.conf.template`).
+  It is reachable only from containers on the `itpea-landing` Docker network, accepts only GET/HEAD and sends SimDB
+  the user `lake-exporter`, so the exporter cannot change SimDB.
+- **HDF5 files** of multi-slice pulses are read in place from SimDB's upload folder, mounted read-only at the path the
+  SimDB containers use (`/data/simdb/simulations/<simulation uuid>/`); nothing is downloaded.
+- **Sync** is incremental by UUID (see `notebooks/export_lake.py`): a re-pushed pulse gets a new UUID and replaces the
+  old one; deleted pulses disappear at the next run. Tables are replaced atomically, so `/data/` never serves a
+  partial file. `/data/_manifest.json` records when each dataset was synced.
+
+## Layout
+
+```
+Dockerfile, Dockerfile.dockerignore   exporter image (Python 3.12, imas-python, SimDB from git, pyarrow, duckdb)
+simdb-client.cfg                      SimDB client config in the image (remote itpa-internal)
+docker-compose.yml                    one sync run: mounts, user, resource limits
+itpa-lake-sync.service / .timer       systemd: oneshot sync, daily at 03:00 (+ up to 30 min)
+itpa-lake.env.example                 installed as /etc/itpa-lake/itpa-lake.env
+Makefile                              install / update / sync / full / status / logs / uninstall
+```
+
+Install and update steps: [DEPLOY.md](DEPLOY.md).

@@ -1,0 +1,17 @@
+# Read-only SimDB API for services on the itpea-landing Docker network (port not published on the host).
+
+server {
+    listen 8090;
+    server_name _;
+
+    location / {
+        limit_except GET HEAD { deny all; }
+
+        proxy_set_header Host $http_host;
+        proxy_set_header Authorization "";
+        proxy_set_header Remote-User-Test lake-exporter;
+        proxy_set_header X-User-Email lake-exporter@localhost;
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_pass http://simdb_backend;
+    }
+}
