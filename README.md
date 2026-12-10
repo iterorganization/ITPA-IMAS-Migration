@@ -62,9 +62,11 @@ user (password: `admin_password` in the server's `simdb.cfg`). It only needs the
 
 ## Analysis notebooks
 
-The notebooks fetch their data from a SimDB server, through its REST API
-(`notebooks/_simdb_common.py`). Each notebook names its server in
-its setup cell (`SIMDB_REMOTE = "itpa"`, a remote from `simdb remote config list`);
+The notebooks read the Parquet lake described below: one table per dataset, built daily from the SimDB server
+and downloaded by `notebooks/_simdb_common.py` only when it changed. Each notebook names its server in its setup
+cell (`SIMDB_REMOTE = "itpa"`, a remote from `simdb remote config list`, whose F5 login is reused) and opens it with
+`db = sc.get_lake(SIMDB_REMOTE)`. `sc.query_dataset` / `sc.query_selected` and `sim.meta_dict()` then work as with
+SimDB, from the table. To query SimDB directly instead, use `db = sc.get_db(SIMDB_REMOTE)`:
 
 Each entry is one pulse. SimDB stores a numeric array only as `{min, max}`, which is exact for a single
 time-slice pulse. For a pulse with several time-slices `_simdb_common` downloads its HDF5 files once
@@ -83,7 +85,7 @@ df = sc.load_lake(sc.P_LH_METAL)   # $ITPA_LAKE if set, else the server's /data/
 ```
 
 To build a lake yourself: `python notebooks/export_lake.py --lake <dir> [--dataset p_lh_metal]`, then
-`export ITPA_LAKE=<dir>`. `notebooks/p_lh_metal_analysis.ipynb` is `p_lh_metal_analysis` on the lake.
+`export ITPA_LAKE=<dir>`.
 
 ### In GitHub Codespaces
 

@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import pathlib
+import re
 import shutil
 import urllib.parse
 import uuid as uuid_module
@@ -333,6 +334,108 @@ def load_lake(dataset: str, remote: str = "itpa", lake: Optional[str] = None) ->
     df = pd.read_parquet(target)
     df.attrs.update(source=base + f"{dataset}.parquet", synced=synced)
     return df
+
+
+_LAKE_ID_COLUMNS = ("simdb_alias", "simdb_uuid", "slice")
+_AOS_PART = re.compile(r"(.+)\[(\d+)\]")
+
+
+class LakeSimulation:
+    """One pulse of a lake table, with RemoteSimulation's interface (`alias`, `uuid`, `meta_dict()`)."""
+
+    has_files = False
+
+    def __init__(self, alias: str, uuid: str, rows: Any) -> None:
+        self.alias = alias
+        self.uuid = uuid
+        self._rows = rows  # the pulse's rows, sorted by slice
+        self._md: Optional[dict] = None
+
+    def meta_dict(self) -> dict:
+        """The nested dict meta_dict() gives for a SimDB entry, rebuilt from the pulse's rows: one value
+        per slice for every column, except constant top-level strings (machine, dataset, ...), which
+        are plain values like SimDB's labels. Columns with no value for this pulse are left out, as a
+        quantity missing from the pulse is in SimDB."""
+        if self._md is None:
+            from pandas.api.types import is_bool_dtype, is_numeric_dtype
+
+            flat: dict[str, Any] = {}
+            for col in self._rows.columns:
+                if col in _LAKE_ID_COLUMNS:
+                    continue
+                series = self._rows[col]
+                if series.isna().all():
+                    continue
+                values = series.to_numpy(dtype=object)
+                if "." not in col and "[" not in col and isinstance(values[0], str) and (values == values[0]).all():
+                    flat[col] = values[0]
+                elif is_numeric_dtype(series.dtype) or is_bool_dtype(series.dtype):
+                    flat[col] = series.to_numpy(dtype=float, na_value=np.nan)
+                else:
+                    flat[col] = [None if v is None or v != v else v for v in values]
+            self._md = _unflatten_lake(flat)
+        return self._md
+
+    def __repr__(self) -> str:
+        return f"LakeSimulation({self.alias!r})"
+
+
+def _unflatten_lake(flat: dict) -> dict:
+    """{"a.b[0].c": v} -> {"a": {"b": [{"c": v}]}} (the lake's column names back to meta_dict's nesting)."""
+    root: dict = {}
+    for key, value in flat.items():
+        node: Any = root
+        parts = key.split(".")
+        for i, part in enumerate(parts):
+            last = i == len(parts) - 1
+            m = _AOS_PART.fullmatch(part)
+            if m:
+                items = node.setdefault(m.group(1), [])
+                index = int(m.group(2))
+                items.extend({} for _ in range(index + 1 - len(items)))
+                if last:
+                    items[index] = value
+                else:
+                    node = items[index]
+            elif last:
+                node[part] = value
+            else:
+                node = node.setdefault(part, {})
+            if not last and not isinstance(node, dict):
+                break  # a value already sits where a structure is needed: keep the first
+    return root
+
+
+class LakeDB:
+    """Drop-in for RemoteDB in the notebooks (sc.query_dataset / sc.query_selected), reading the
+    Parquet lake (load_lake) instead of querying SimDB pulse by pulse. Tables are loaded once."""
+
+    def __init__(self, remote: str = "itpa", lake: Optional[str] = None) -> None:
+        self.remote = remote
+        self.lake = lake
+        self._tables: dict[str, Any] = {}
+
+    def table(self, dataset: str) -> Any:
+        if dataset not in self._tables:
+            self._tables[dataset] = load_lake(dataset, self.remote, self.lake)
+            df = self._tables[dataset]
+            print(f"{dataset}: {df.attrs['source']} (synced {df.attrs['synced']})")
+        return self._tables[dataset]
+
+    def query(self, **filters: str) -> list[LakeSimulation]:
+        """Pulses whose columns equal every `key=value` filter (`dataset` selects the table), by alias."""
+        df = self.table(filters.pop("dataset"))
+        for key, value in filters.items():
+            df = df[df[key].astype(str) == str(value)] if key in df else df.iloc[0:0]
+        return [
+            LakeSimulation(alias, rows["simdb_uuid"].iloc[0], rows.sort_values("slice"))
+            for alias, rows in df.groupby("simdb_alias", sort=True)
+        ]
+
+
+def get_lake(remote: str = "itpa", lake: Optional[str] = None) -> LakeDB:
+    """Like get_db(), but the notebooks' queries read the Parquet lake (see load_lake)."""
+    return LakeDB(remote, lake)
 
 
 def guard(x: npt.ArrayLike) -> np.ndarray:
