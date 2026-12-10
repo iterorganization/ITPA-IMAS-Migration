@@ -340,70 +340,130 @@ _LAKE_ID_COLUMNS = ("simdb_alias", "simdb_uuid", "slice")
 _AOS_PART = re.compile(r"(.+)\[(\d+)\]")
 
 
+class _LakeColumns:
+    """A lake table's rows sorted by (simdb_alias, slice), each column converted once to a NumPy array,
+    so a pulse's meta_dict() is built from array slices instead of per-pulse pandas operations."""
+
+    def __init__(self, df: Any) -> None:
+        from pandas.api.types import is_bool_dtype, is_numeric_dtype
+
+        df = df.sort_values(["simdb_alias", "slice"], kind="stable")
+        self.alias = df["simdb_alias"].to_numpy(dtype=object)
+        self.uuid = df["simdb_uuid"].to_numpy(dtype=object)
+        # (name, parsed key path, numeric?, string label candidate?, numeric 0-D?, values, null mask)
+        self.columns = []
+        for col in df.columns:
+            if col in _LAKE_ID_COLUMNS:
+                continue
+            series = df[col]
+            null = series.isna().to_numpy()
+            if is_numeric_dtype(series.dtype) or is_bool_dtype(series.dtype):
+                values, numeric = series.to_numpy(dtype=float, na_value=np.nan), True
+            else:
+                values, numeric = series.to_numpy(dtype=object), False
+            path = _parse_lake_key(col)
+            label = not numeric and "." not in col and "[" not in col
+            scalar = numeric and _is_scalar_key(path)
+            self.columns.append((col, path, numeric, label, scalar, values, null))
+
+    def pulses(self) -> list[tuple[str, str, int, int]]:
+        """(alias, uuid, start, end) of every pulse, by alias."""
+        if not len(self.alias):
+            return []
+        starts = np.flatnonzero(np.r_[True, self.alias[1:] != self.alias[:-1]])
+        ends = np.r_[starts[1:], len(self.alias)]
+        return [(self.alias[s], self.uuid[s], int(s), int(e)) for s, e in zip(starts, ends)]
+
+    def meta_dict(self, start: int, end: int) -> dict:
+        root: dict = {}
+        for _, path, numeric, label, scalar, values, null in self.columns:
+            if null[start:end].all():
+                continue  # no value for this pulse: left out, as a quantity missing from a SimDB entry
+            v = values[start:end]
+            if scalar:
+                x = v[~null[start:end]][0]  # a 0-D quantity is one value per pulse, as in SimDB
+                value: Any = int(x) if float(x).is_integer() else float(x)
+            elif numeric:
+                value = v.copy()
+            elif label and isinstance(v[0], str) and (v == v[0]).all():
+                value = v[0]  # constant top-level string (machine, dataset, ...): a plain label, as in SimDB
+            else:
+                value = [None if x is None or x != x else x for x in v]
+            _set_lake_path(root, path, value)
+        return root
+
+
 class LakeSimulation:
     """One pulse of a lake table, with RemoteSimulation's interface (`alias`, `uuid`, `meta_dict()`)."""
 
     has_files = False
 
-    def __init__(self, alias: str, uuid: str, rows: Any) -> None:
+    def __init__(self, alias: str, uuid: str, table: _LakeColumns, start: int, end: int) -> None:
         self.alias = alias
         self.uuid = uuid
-        self._rows = rows  # the pulse's rows, sorted by slice
+        self._table, self._start, self._end = table, start, end
         self._md: Optional[dict] = None
 
     def meta_dict(self) -> dict:
         """The nested dict meta_dict() gives for a SimDB entry, rebuilt from the pulse's rows: one value
         per slice for every column, except constant top-level strings (machine, dataset, ...), which
-        are plain values like SimDB's labels. Columns with no value for this pulse are left out, as a
-        quantity missing from the pulse is in SimDB."""
+        are plain values like SimDB's labels. Columns with no value for this pulse are left out."""
         if self._md is None:
-            from pandas.api.types import is_bool_dtype, is_numeric_dtype
-
-            flat: dict[str, Any] = {}
-            for col in self._rows.columns:
-                if col in _LAKE_ID_COLUMNS:
-                    continue
-                series = self._rows[col]
-                if series.isna().all():
-                    continue
-                values = series.to_numpy(dtype=object)
-                if "." not in col and "[" not in col and isinstance(values[0], str) and (values == values[0]).all():
-                    flat[col] = values[0]
-                elif is_numeric_dtype(series.dtype) or is_bool_dtype(series.dtype):
-                    flat[col] = series.to_numpy(dtype=float, na_value=np.nan)
-                else:
-                    flat[col] = [None if v is None or v != v else v for v in values]
-            self._md = _unflatten_lake(flat)
+            self._md = self._table.meta_dict(self._start, self._end)
         return self._md
 
     def __repr__(self) -> str:
         return f"LakeSimulation({self.alias!r})"
 
 
-def _unflatten_lake(flat: dict) -> dict:
-    """{"a.b[0].c": v} -> {"a": {"b": [{"c": v}]}} (the lake's column names back to meta_dict's nesting)."""
-    root: dict = {}
-    for key, value in flat.items():
-        node: Any = root
-        parts = key.split(".")
-        for i, part in enumerate(parts):
-            last = i == len(parts) - 1
-            m = _AOS_PART.fullmatch(part)
-            if m:
-                items = node.setdefault(m.group(1), [])
-                index = int(m.group(2))
-                items.extend({} for _ in range(index + 1 - len(items)))
-                if last:
-                    items[index] = value
-                else:
-                    node = items[index]
-            elif last:
-                node[part] = value
+_SCALAR_KEYS: dict[str, bool] = {}
+
+
+def _is_scalar_key(path: list[tuple[str, Optional[int]]]) -> bool:
+    """Whether a numeric lake column is a single value per pulse in SimDB: a 0-D summary IDS node
+    (per the Data Dictionary), or a top-level label such as `pulse`. Temporary-IDS variables
+    (unmapped.*, standard_name.*) and per-slice summary nodes stay arrays."""
+    if path[0][0] in ("unmapped", "standard_name"):
+        return False
+    dd_path = "/".join(name for name, _ in path)
+    if dd_path not in _SCALAR_KEYS:
+        try:
+            _SCALAR_KEYS[dd_path] = imas.IDSFactory().new("summary").metadata[dd_path].ndim == 0
+        except Exception:  # not a summary path: a SimDB label (pulse, ...) if top-level
+            _SCALAR_KEYS[dd_path] = len(path) == 1
+    return _SCALAR_KEYS[dd_path]
+
+
+def _parse_lake_key(key: str) -> list[tuple[str, Optional[int]]]:
+    """"a.b[0].c" -> [("a", None), ("b", 0), ("c", None)]."""
+    parts = []
+    for part in key.split("."):
+        m = _AOS_PART.fullmatch(part)
+        parts.append((m.group(1), int(m.group(2))) if m else (part, None))
+    return parts
+
+
+def _set_lake_path(root: dict, path: list[tuple[str, Optional[int]]], value: Any) -> None:
+    """Put `value` at `path` in the nested dict, creating dicts and AoS lists on the way."""
+    node: Any = root
+    for i, (name, index) in enumerate(path):
+        last = i == len(path) - 1
+        if not isinstance(node, dict):
+            return  # a value already sits where a structure is needed: keep the first
+        if index is None:
+            if last:
+                node[name] = value
             else:
-                node = node.setdefault(part, {})
-            if not last and not isinstance(node, dict):
-                break  # a value already sits where a structure is needed: keep the first
-    return root
+                node = node.setdefault(name, {})
+        else:
+            items = node.setdefault(name, [])
+            if not isinstance(items, list):
+                return
+            items.extend({} for _ in range(index + 1 - len(items)))
+            if last:
+                items[index] = value
+            else:
+                node = items[index]
 
 
 class LakeDB:
@@ -427,10 +487,8 @@ class LakeDB:
         df = self.table(filters.pop("dataset"))
         for key, value in filters.items():
             df = df[df[key].astype(str) == str(value)] if key in df else df.iloc[0:0]
-        return [
-            LakeSimulation(alias, rows["simdb_uuid"].iloc[0], rows.sort_values("slice"))
-            for alias, rows in df.groupby("simdb_alias", sort=True)
-        ]
+        table = _LakeColumns(df)
+        return [LakeSimulation(alias, uuid, table, start, end) for alias, uuid, start, end in table.pulses()]
 
 
 def get_lake(remote: str = "itpa", lake: Optional[str] = None) -> LakeDB:
