@@ -4,7 +4,7 @@
 #   sudo make update      after `git pull`: rebuild the image, reinstall compose file and units
 #   sudo make sync        run an incremental sync now (also what the timer runs)
 #   sudo make full        re-read every pulse (after changing export_lake.py)
-#   make status / logs    timer, last run, log of the last runs
+#   sudo make status/logs timer, last run, log of the last runs (journal needs root)
 #   sudo make uninstall   disable the timer and remove the units (keeps the lake, env file and image)
 
 SHELL := /bin/sh

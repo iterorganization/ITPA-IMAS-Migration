@@ -47,8 +47,8 @@ From SDCC or a laptop (through the F5): `sc.load_lake("p_lh_metal")` in a notebo
 |---|---|
 | Sync now (e.g. after an upload) | `sudo make -C lake sync` |
 | Re-read every pulse (after changing `export_lake.py`) | `git pull && sudo make -C lake update && sudo make -C lake full` |
-| Next run, last result | `make -C lake status` |
-| Log of the last runs | `make -C lake logs` |
+| Next run, last result | `sudo make -C lake status` |
+| Log of the last runs | `sudo make -C lake logs` |
 | Stop the daily runs | `sudo make -C lake uninstall` |
 
 ## If something fails
