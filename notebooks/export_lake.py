@@ -137,7 +137,9 @@ def sync(db: Any, ds: str, lake: pathlib.Path, full: bool, previous: dict) -> di
     out = lake / f"{ds}.parquet"
     pulse_files = list(pulse_dir.glob("*.parquet"))
     rows = 0
-    if pulse_files:
+    if pulse_files and not (added or removed) and out.exists():
+        rows = pq.ParquetFile(out).metadata.num_rows
+    elif pulse_files:
         tmp = lake / f"{ds}.parquet.tmp"
         duckdb.sql(
             f"COPY (SELECT * FROM read_parquet('{pulse_dir.as_posix()}/*.parquet', union_by_name = true) "

@@ -34,6 +34,7 @@
               <li><a class="md-nav__link md-nav__link--active" href="/" aria-current="page">Home</a></li>
               <li><a class="md-nav__link" href="/dashboard/">Browse the data</a></li>
               <li><a class="md-nav__link" href="/scenarios/api/">SimDB API</a></li>
+              <li><a class="md-nav__link" href="#tables">Parquet tables</a></li>
             </ul>
             <p class="md-nav__title">Documentation</p>
             <ul class="md-nav__list">
@@ -50,6 +51,7 @@
               <li><a class="md-nav__link" href="#pipeline">How the data gets here</a></li>
               <li><a class="md-nav__link" href="#datasets">Databases</a></li>
               <li><a class="md-nav__link" href="#access">Access from Python or the command line</a></li>
+              <li><a class="md-nav__link" href="#tables">Parquet tables for analysis</a></li>
               <li><a class="md-nav__link" href="#more">More</a></li>
             </ul>
           </nav>
@@ -87,6 +89,10 @@
                 <h3>SimDB</h3>
                 <p>One entry per pulse, searchable by machine, pulse and metadata.</p>
               </li>
+              <li>
+                <h3>Parquet tables</h3>
+                <p>One table per database, one row per time slice, refreshed daily from SimDB for fast analysis.</p>
+              </li>
             </ol>
           </section>
 
@@ -94,43 +100,51 @@
             <h2 id="datasets">Databases</h2>
             <div class="cards">
               <article class="card">
-                <h3>Global H-mode Confinement Database</h3>
-                <p class="meta">DB5.2.3</p>
+                <h3>ITPA Global H-mode Confinement Database</h3>
+                <p class="meta"><code>tau_e_hmode</code> · DB5.2.3 (HDB5V2.3)</p>
                 <p>The updated ITPA global H-mode confinement database.</p>
+                <p class="lic">Licence: CC BY 4.0</p>
                 <p class="ref">G. Verdoolaege <i>et al.</i>, Nucl. Fusion 61 076006 (2021)</p>
                 <ul class="links">
                   <li><a href="https://doi.org/10.1088/1741-4326/abdb91">Paper</a></li>
-                  <li><a href="https://osf.io/drwcq/">Variable definitions</a></li>
+                  <li><a href="https://doi.org/10.11578/1814950">Data and definitions (OSTI)</a></li>
+                  <li><a href="/data/tau_e_hmode.parquet">Parquet table</a></li>
                 </ul>
               </article>
 
               <article class="card">
-                <h3>L-mode Confinement Database</h3>
-                <p class="meta">LDB3.2</p>
+                <h3>ITER L-mode Confinement Database</h3>
+                <p class="meta"><code>tau_e_lmode</code> · LDB3.2</p>
                 <p>The ITER L-mode confinement database.</p>
+                <p class="lic">Licence: none yet (publication pending)</p>
                 <p class="ref">S. M. Kaye <i>et al.</i>, Nucl. Fusion 37 (1997) 1303</p>
                 <ul class="links">
                   <li><a href="https://doi.org/10.1088/0029-5515/37/9/I10">Paper</a></li>
+                  <li><a href="/data/tau_e_lmode.parquet">Parquet table</a></li>
                 </ul>
               </article>
 
               <article class="card">
-                <h3>Global L-H Threshold Database</h3>
-                <p class="meta">IGDBTH v4.7 (June 2021)</p>
+                <h3>International Global L-H Threshold Database</h3>
+                <p class="meta"><code>p_lh</code> · IGDBTH v4.7 (June 2021)</p>
                 <p>The ITPA international L-H power threshold database.</p>
+                <p class="lic">Licence: none yet (publication pending)</p>
                 <p class="ref">Y. R. Martin <i>et al.</i>, J. Phys.: Conf. Ser. 123 012033 (2008)</p>
                 <ul class="links">
                   <li><a href="https://doi.org/10.1088/1742-6596/123/1/012033">Paper</a></li>
+                  <li><a href="/data/p_lh.parquet">Parquet table</a></li>
                 </ul>
               </article>
 
               <article class="card">
-                <h3>TC-26 Metal-Wall L-H Threshold</h3>
-                <p class="meta">2026 publication dataset</p>
+                <h3>Metal-Wall L-H Threshold Database (ITPA TC-26)</h3>
+                <p class="meta"><code>p_lh_metal</code> · 2026 publication dataset</p>
                 <p>Multi-device database for the L-H threshold power scaling in metal-wall tokamaks.</p>
+                <p class="lic">Licence: CC BY 4.0</p>
                 <p class="ref">E. Delabie <i>et al.</i>, Nucl. Fusion 66 036016 (2026)</p>
                 <ul class="links">
                   <li><a href="https://doi.org/10.1088/1741-4326/ae39f2">Paper and data</a></li>
+                  <li><a href="/data/p_lh_metal.parquet">Parquet table</a></li>
                 </ul>
               </article>
             </div>
@@ -147,6 +161,21 @@ simdb remote itpa list</code></pre>
               <a href="https://github.com/iterorganization/ITPA-IMAS-Migration">ITPA-IMAS-Migration repository</a>
               read their data from this server through the same API.
             </p>
+          </section>
+
+          <section aria-labelledby="tables">
+            <h2 id="tables">Parquet tables for analysis</h2>
+            <p>
+              Each database is also available as one Parquet table, one row per time slice, with columns
+              named after their IMAS path (e.g. <code>global_quantities.ip.value</code>) or source variable
+              (<code>unmapped.&lt;name&gt;</code>), plus <code>simdb_alias</code> and <code>simdb_uuid</code>
+              linking each row to its SimDB entry. The tables are rebuilt from SimDB every night;
+              <a href="/data/_manifest.json"><code>_manifest.json</code></a> shows when each was last synced.
+            </p>
+            <p>With the repository's notebook helper (it logs in like your <code>itpa</code> SimDB remote and
+              downloads a table again only when it changed):</p>
+            <pre><code>import _simdb_common as sc
+df = sc.load_lake("p_lh_metal")     # pandas DataFrame</code></pre>
           </section>
 
           <section aria-labelledby="more">

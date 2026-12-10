@@ -302,6 +302,7 @@ a:hover, a:focus-visible { color: var(--md-accent-fg-color); }
 
 .card p { margin: 0 0 0.6em; }
 .card .meta { color: var(--md-primary-fg-color); font-size: 0.85em; font-weight: 700; }
+.card .lic { color: var(--md-default-fg-color--light); font-size: 0.85em; }
 .card .ref { margin-top: auto; color: var(--md-default-fg-color--light); font-size: 0.85em; }
 .card .links { display: flex; flex-wrap: wrap; gap: 0.9em; margin: 0.3em 0 0; padding: 0; list-style: none; }
 .card .links li { margin: 0; }

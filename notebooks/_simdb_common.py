@@ -222,7 +222,7 @@ def report() -> None:
     """Print how many multi-slice pulses were read from HDF5, and how many of them were downloaded now."""
     print(
         f"{len(_from_hdf5)} multi-slice pulses read from their HDF5 files "
-        f"({len(_downloaded)} downloaded now, the rest from the cache)"
+        f"({len(_downloaded)} downloaded now, the rest from the local cache or the mounted upload folder)"
     )
 
 
