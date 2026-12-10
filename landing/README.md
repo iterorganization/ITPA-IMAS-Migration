@@ -7,6 +7,10 @@ A static page plus a small nginx reverse proxy that puts the whole service behin
 | `/` | this landing page (`site/`) |
 | `/dashboard/` | SimDB dashboard (default `host.docker.internal:80`) |
 | `/scenarios/api/` (also `/api`, `/scenarios`, `/swaggerui`) | SimDB server (default `host.docker.internal:5000`), with the prefix stripped and passed as `X-Forwarded-Prefix` |
+| `/data/` | Parquet tables of the migrated datasets (`/srv/itpa-lake`, written by [`../lake`](../lake/README.md)), GET only |
+
+`nginx/templates/internal.conf.template` adds a read-only SimDB API on port 8090, reachable only from
+containers on the `itpea-landing` Docker network (the lake exporter);
 
 The API rules copy the SimDB dashboard's own proxy
 (`docker/nginx/templates/snippets/location-simdb_proxy.conf.template` in SimDB-Dashboard),
@@ -20,7 +24,7 @@ API access rules: `nginx/templates/simdb-acl.conf.template`. The site-specific e
 ```
 site/                           index.html, style.css (edit these to change the page)
 nginx/templates/                upstreams + HTTP server, envsubst-processed at container start
-nginx/snippets/locations.conf   routes (/, /dashboard/, /scenarios/api/), shared by HTTP and HTTPS
+nginx/snippets/locations.conf   routes (/, /dashboard/, /scenarios/api/, /data/), shared by HTTP and HTTPS
 nginx/https/https.conf          optional HTTPS server (443)
 docker-compose.yml              nginx:1.27-alpine, publishes LANDING_PORT (default 8081)
 docker-compose.https.yml        optional overlay: publishes 443 and mounts the TLS certificate

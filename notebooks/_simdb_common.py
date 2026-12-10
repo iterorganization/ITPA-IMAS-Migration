@@ -1,9 +1,13 @@
 """Shared SimDB data-access helpers for the notebooks."""
 
 import hashlib
+import json
 import logging
+import os
 import pathlib
 import shutil
+import urllib.parse
+import uuid as uuid_module
 from typing import Any, Optional
 
 import imas
@@ -95,13 +99,17 @@ class RemoteSimulation:
 class RemoteDB:
     """Connection to a SimDB server."""
 
-    def __init__(self, remote: Optional[str] = None) -> None:
+    def __init__(self, remote: Optional[str] = None, files_root: Optional[str] = None) -> None:
+        """`files_root`: the server's upload folder, mounted read-only (default: $ITPA_SIMDB_FILES).
+        When set, HDF5 files are read there instead of being downloaded (the lake exporter on the VM)."""
         config = Config()
         config.load()
         self.remote = remote or config.default_remote
         self.api = RemoteAPI(self.remote, None, None, config)
         self._keys: Optional[list[str]] = None
         self.cache = cache_root() / "".join(c if c.isalnum() or c in "-_." else "_" for c in self.remote)
+        files_root = files_root or os.environ.get("ITPA_SIMDB_FILES")
+        self.files_root = pathlib.Path(files_root) if files_root else None
 
     def metadata_keys(self) -> list[str]:
         """Every metadata key stored on the server (GET /metadata)."""
@@ -135,7 +143,10 @@ class RemoteDB:
 
         Same steps as SimDB's `RemoteAPI.pull_simulation` (file list from GET /file/<uuid>, bytes
         from GET /file/download/<uuid>/<index>, checksum check), without its per-file progress bars.
+        With `files_root` set, the files are read in place from the server's upload folder instead.
         """
+        if self.files_root is not None:
+            return self._local_files(sim)
         directory = self.cache / sim.uuid
         if (directory / ".complete").exists():
             return directory
@@ -164,6 +175,21 @@ class RemoteDB:
         partial.rename(directory)
         _downloaded.add(sim.alias)
         return directory
+
+    def _local_files(self, sim: RemoteSimulation) -> pathlib.Path:
+        """The entry's IMAS HDF5 directory in the mounted upload folder.
+
+        SimDB copies an entry's files to <upload_folder>/<simulation uuid hex>/, keeping their layout
+        below the common root of the uploaded paths (workers/tasks.py, copy_files_task); the IMAS HDF5
+        entry is the directory holding master.h5.
+        """
+        base = self.files_root / uuid_module.UUID(sim.uuid).hex
+        found = sorted({p.parent for p in base.rglob("master.h5")}) if base.is_dir() else []
+        if len(found) != 1:
+            raise FileNotFoundError(
+                f"{sim.alias}: expected one IMAS HDF5 entry (master.h5) under {base}, found {len(found)}"
+            )
+        return found[0]
 
     def _pages(self, params: dict) -> Any:
         page = 1
@@ -253,9 +279,60 @@ def _temporary_variables(temp_ids: IDSStructure) -> dict:
     return result
 
 
-def get_db(remote: Optional[str] = None) -> RemoteDB:
+def get_db(remote: Optional[str] = None, files_root: Optional[str] = None) -> RemoteDB:
     """Connect to the SimDB server named `remote` in your simdb configuration (else its default remote)."""
-    return RemoteDB(remote)
+    return RemoteDB(remote, files_root)
+
+
+def load_lake(dataset: str, remote: str = "itpa", lake: Optional[str] = None) -> Any:
+    """The dataset's Parquet table (one row per time slice) as a pandas DataFrame.
+
+    Read from the local lake directory `lake` (default: $ITPA_LAKE) if it holds the table, else
+    downloaded from the server's /data/ route (written by export_lake.py on the VM), logged in like
+    the `remote` SimDB remote (F5 cookie), and kept in ~/.cache/itpa_simdb/lake/<remote>/. The download
+    is repeated only when the server's copy changed (ETag). df.attrs holds the source and sync time.
+    """
+    import pandas as pd
+    import requests
+
+    lake = lake or os.environ.get("ITPA_LAKE")
+    if lake and (pathlib.Path(lake) / f"{dataset}.parquet").exists():
+        df = pd.read_parquet(pathlib.Path(lake) / f"{dataset}.parquet")
+        manifest = pathlib.Path(lake) / "_manifest.json"
+        synced = json.loads(manifest.read_text())["datasets"][dataset]["synced"] if manifest.exists() else None
+        df.attrs.update(source=str(pathlib.Path(lake) / f"{dataset}.parquet"), synced=synced)
+        return df
+
+    db = get_db(remote)
+    parsed = urllib.parse.urlparse(db.api._url)
+    base = f"{parsed.scheme}://{parsed.netloc}/data/"
+    cache = cache_root() / "lake" / db.cache.name
+    cache.mkdir(parents=True, exist_ok=True)
+    target, etag_file = cache / f"{dataset}.parquet", cache / f"{dataset}.etag"
+
+    def fetch(name: str, headers: dict) -> requests.Response:
+        headers = {"User-Agent": "it_script_basic", **headers}
+        r = requests.get(base + name, headers=headers, cookies=db.api._cookies, timeout=60)
+        if r.status_code not in (200, 304):
+            raise IOError(f"GET {base + name}: HTTP {r.status_code}")
+        return r
+
+    headers = {"If-None-Match": etag_file.read_text()} if target.exists() and etag_file.exists() else {}
+    r = fetch(f"{dataset}.parquet", headers)
+    if r.status_code == 200:
+        if not r.content.startswith(b"PAR1"):  # e.g. an F5 login page instead of the file
+            raise IOError(
+                f"GET {base}{dataset}.parquet did not return a Parquet file; log in again with "
+                f"`simdb remote {remote} version`"
+            )
+        tmp = target.with_suffix(".tmp")
+        tmp.write_bytes(r.content)
+        tmp.rename(target)
+        etag_file.write_text(r.headers.get("ETag", ""))
+    synced = fetch("_manifest.json", {}).json()["datasets"][dataset]["synced"]
+    df = pd.read_parquet(target)
+    df.attrs.update(source=base + f"{dataset}.parquet", synced=synced)
+    return df
 
 
 def guard(x: npt.ArrayLike) -> np.ndarray:

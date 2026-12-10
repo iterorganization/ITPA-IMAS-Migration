@@ -71,6 +71,20 @@ time-slice pulse. For a pulse with several time-slices `_simdb_common` downloads
 through the API into a cache (`~/.cache/itpa_simdb/`) and
 uses the full per-slice arrays. `sc.report()` counts the pulses read from HDF5.
 
+### Parquet lake
+
+`notebooks/export_lake.py` turns a dataset into one Parquet table (one row per
+time slice, columns named like `global_quantities.ip.value`, plus `simdb_alias`/`simdb_uuid`), updating only the
+pulses that changed. On the server VM it runs daily and the tables are served at
+`https://itpea-db.iter.org/data/<dataset>.parquet` ([`lake/`](lake/README.md)). In a notebook:
+
+```python
+df = sc.load_lake(sc.P_LH_METAL)   # $ITPA_LAKE if set, else the server's /data/ (re-downloaded only when changed)
+```
+
+To build a lake yourself: `python notebooks/export_lake.py --lake <dir> [--dataset p_lh_metal]`, then
+`export ITPA_LAKE=<dir>`. `notebooks/p_lh_metal_analysis.ipynb` is `p_lh_metal_analysis` on the lake.
+
 ### In GitHub Codespaces
 
 The notebooks also run unchanged in a [GitHub Codespace](https://github.com/codespaces), set up by

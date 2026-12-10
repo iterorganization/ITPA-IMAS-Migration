@@ -1,0 +1,5 @@
+# The build context is the repository root: send only what the image needs (no data, no venvs).
+*
+!notebooks/_simdb_common.py
+!notebooks/export_lake.py
+!lake/simdb-client.cfg
