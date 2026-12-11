@@ -3,7 +3,8 @@
 import hashlib
 import logging
 import pathlib
-import shutil
+from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
 
 import imas
@@ -21,6 +22,12 @@ from simdb.database.models.utils import unflatten_dict
 KEYS_PER_REQUEST = 40
 # Entries per page (simdb-result-limit header).
 PAGE_SIZE = 2000
+# Parallel downloads in prefetch(). With 6 threads a first run averaged ~2.3 cores (TLS handshakes, one
+# per request, and checksums), so keep it low on a shared login node.
+DOWNLOAD_WORKERS = 3
+
+# HDF5 files of a pulse to download (RemoteDB(files=...)): None = all of them.
+SUMMARY_ONLY = ("master.h5", "summary.h5")  # enough when no temporary-IDS quantity is needed
 
 # Dataset aliases: the SimDB `dataset` value of each migrated database (database.alias in its sidecar).
 P_LH = "p_lh"  # International Global Threshold Database (IGDBTH), Martin et al. 2008
@@ -74,8 +81,9 @@ class RemoteSimulation:
                 f"imas:hdf5?path={directory.as_posix()}", "r"
             ) as entry:  # forward slashes, also on Windows
                 md = _to_dict(entry.get("summary", autoconvert=False))
-                names = entry.list_all_occurrences("temporary")
-                variables = _temporary_variables(entry.get("temporary", autoconvert=False)) if len(names) else {}
+                variables = {}
+                if (directory / "temporary.h5").exists() and len(entry.list_all_occurrences("temporary")):
+                    variables = _temporary_variables(entry.get("temporary", autoconvert=False))
         finally:
             imas_log.setLevel(level)
         for name, value in variables.items():  # same split as the SimDB metadata
@@ -95,11 +103,13 @@ class RemoteSimulation:
 class RemoteDB:
     """Connection to a SimDB server."""
 
-    def __init__(self, remote: Optional[str] = None) -> None:
+    def __init__(self, remote: Optional[str] = None, files: Optional[Sequence[str]] = None) -> None:
+        """`files`: names of the HDF5 files to download per pulse (e.g. SUMMARY_ONLY), None for all."""
         config = Config()
         config.load()
         self.remote = remote or config.default_remote
         self.api = RemoteAPI(self.remote, None, None, config)
+        self.files = tuple(files) if files is not None else None
         self._keys: Optional[list[str]] = None
         self.cache = cache_root() / "".join(c if c.isalnum() or c in "-_." else "_" for c in self.remote)
 
@@ -109,8 +119,15 @@ class RemoteDB:
             self._keys = sorted(item["name"] for item in self.api.get("metadata").json())
         return self._keys
 
-    def query(self, **filters: str) -> list[RemoteSimulation]:
-        """Entries matching every `key=value` filter (equality), with all their metadata.
+    def query(self, keys: Optional[Iterable[str]] = None, **filters: str) -> list[RemoteSimulation]:
+        """Entries matching every `key=value` filter (equality), with their metadata.
+
+        `keys` restricts the metadata returned to those keys (plus `ids`, needed to tell which
+        entries have HDF5 files, and the filtered keys); None returns every key on the server.
+        Asking only for the keys a notebook uses is much faster: one request per page instead of
+        one per KEYS_PER_REQUEST keys. Pulses read from HDF5 still get every summary/temporary
+        quantity, but with `keys` their temporary variables all go under `unmapped` (temp() looks
+        in both buckets).
 
         Filters are sent as query parameters. The metadata keys to return are sent as bare
         parameters (`?key=`), which the server treats as columns to include, not as filters; they
@@ -118,10 +135,11 @@ class RemoteDB:
         """
         merged: dict[str, dict] = {}
         aliases: dict[str, str] = {}
+        wanted = self.metadata_keys() if keys is None else sorted({*keys, "ids"})
         # A bare `?dataset=` would replace the `dataset=p_lh_metal` filter; filtered keys are returned anyway.
-        keys = [key for key in self.metadata_keys() if key not in filters]
-        for start in range(0, len(keys), KEYS_PER_REQUEST):
-            params = {**filters, **{key: "" for key in keys[start : start + KEYS_PER_REQUEST]}}
+        columns = [key for key in wanted if key not in filters]
+        for start in range(0, len(columns), KEYS_PER_REQUEST):
+            params = {**filters, **{key: "" for key in columns[start : start + KEYS_PER_REQUEST]}}
             for row in self._pages(params):
                 uuid = row["uuid"]["hex"] if isinstance(row["uuid"], dict) else str(row["uuid"])
                 aliases[uuid] = row["alias"]
@@ -130,38 +148,55 @@ class RemoteDB:
             (RemoteSimulation(aliases[u], u, meta, self) for u, meta in merged.items()), key=lambda s: s.alias or ""
         )
 
+    def _is_cached(self, sim: RemoteSimulation) -> bool:
+        """Whether the files this DB reads (`self.files`, else all) of `sim` are already in the cache."""
+        directory = self.cache / sim.uuid
+        if (directory / ".complete").exists():  # every file of the entry
+            return True
+        return self.files is not None and all((directory / name).exists() for name in self.files)
+
     def fetch_files(self, sim: RemoteSimulation) -> pathlib.Path:
         """The entry's IMAS output files in the local cache, downloaded through the API if missing.
+
+        Only the files named in `self.files` are downloaded (all if None). Each file is written under a
+        temporary name and renamed once its checksum matches, so a cached name is always a complete
+        file; `.complete` marks a directory holding every file of the entry.
 
         Same steps as SimDB's `RemoteAPI.pull_simulation` (file list from GET /file/<uuid>, bytes
         from GET /file/download/<uuid>/<index>, checksum check), without its per-file progress bars.
         """
         directory = self.cache / sim.uuid
-        if (directory / ".complete").exists():
+        if self._is_cached(sim):
             return directory
-        partial = directory.with_name(sim.uuid + ".partial")
-        shutil.rmtree(partial, ignore_errors=True)
-        partial.mkdir(parents=True)
+        directory.mkdir(parents=True, exist_ok=True)
+        complete = True
         record = self.api.get(f"simulation/{sim.uuid}").json()
         for output in record.get("outputs", []):
             if output.get("type") != "IMAS":
                 continue
             file_uuid = output["uuid"]["hex"] if isinstance(output["uuid"], dict) else str(output["uuid"])
             for index, info in enumerate(self.api.get(f"file/{file_uuid}").json()["files"]):
-                target = partial / info["path"].replace("\\", "/").rsplit("/", 1)[-1]  # server path, any OS
+                target = directory / info["path"].replace("\\", "/").rsplit("/", 1)[-1]  # server path, any OS
+                if self.files is not None and target.name not in self.files:
+                    complete = False
+                    continue
+                if target.exists():
+                    continue
                 # Recent SimDB servers store "<algorithm>:<hex>" (e.g. "sha1:..."), older ones the bare SHA-1 hex.
                 algorithm, _, expected = info["checksum"].rpartition(":")
                 digest = hashlib.new(algorithm or "sha1")
                 response = self.api.get(f"file/download/{file_uuid}/{index}", stream=True)
-                with target.open("wb") as f:
+                part = target.with_name(target.name + ".part")
+                with part.open("wb") as f:
                     for chunk in response.iter_content(chunk_size=1 << 20):
                         digest.update(chunk)
                         f.write(chunk)
                 if digest.hexdigest() != expected:
+                    part.unlink()
                     raise IOError(f"{sim.alias}: checksum mismatch for {target.name}")
-        (partial / ".complete").touch()
-        shutil.rmtree(directory, ignore_errors=True)
-        partial.rename(directory)
+                part.rename(target)
+        if complete:
+            (directory / ".complete").touch()
         _downloaded.add(sim.alias)
         return directory
 
@@ -253,9 +288,31 @@ def _temporary_variables(temp_ids: IDSStructure) -> dict:
     return result
 
 
-def get_db(remote: Optional[str] = None) -> RemoteDB:
-    """Connect to the SimDB server named `remote` in your simdb configuration (else its default remote)."""
-    return RemoteDB(remote)
+def get_db(remote: Optional[str] = None, files: Optional[Sequence[str]] = None) -> RemoteDB:
+    """Connect to the SimDB server named `remote` in your simdb configuration (else its default remote).
+
+    `files`: HDF5 files to download per multi-slice pulse, e.g. SUMMARY_ONLY when the notebook reads no
+    temporary-IDS quantity (one request less per pulse); None (default) downloads all of them.
+    """
+    return RemoteDB(remote, files)
+
+
+def prefetch(db: RemoteDB, sims: Iterable[RemoteSimulation], workers: int = DOWNLOAD_WORKERS) -> None:
+    """Download, in parallel, the HDF5 files of every pulse in `sims` that has some and is not cached yet.
+
+    Call it before looping over meta_dict(): downloading one pulse at a time is bound by request
+    round trips, so a few threads make a first run several times faster. Later runs hit the cache.
+    """
+    todo = [sim for sim in sims if sim.has_files and not db._is_cached(sim)]
+    if not todo:
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(db.fetch_files, sim) for sim in todo]
+        for i, future in enumerate(as_completed(futures), start=1):
+            future.result()  # re-raise download errors
+            if i % 50 == 0 or i == len(todo):
+                print(f"\r  downloaded {i}/{len(todo)} pulses".ljust(80), end="", flush=True)
+    print()
 
 
 def guard(x: npt.ArrayLike) -> np.ndarray:
@@ -309,20 +366,36 @@ def path_str(md: dict, *keys: str, n: int) -> np.ndarray:
 
 
 def query_selected(
-    db: RemoteDB, dataset: str, selec_key: str, machine: Optional[str] = None, value: str = "1"
+    db: RemoteDB,
+    dataset: str,
+    selec_key: str,
+    machine: Optional[str] = None,
+    value: str = "1",
+    keys: Optional[Iterable[str]] = None,
+    parallel: bool = False,
 ) -> list[Any]:
     """Simulations for `dataset` (optionally restricted to `machine`) where unmapped.<selec_key>
-    equals `value` in at least one time-slice."""
+    equals `value` in at least one time-slice.
+
+    `keys`: metadata keys to fetch (see RemoteDB.query; unmapped.<selec_key> is added), None for all.
+    `parallel`: download the HDF5 files of the dataset's multi-slice pulses with prefetch() before
+    reading the flag, instead of one pulse at a time.
+    """
+    if keys is not None:
+        keys = [*keys, f"unmapped.{selec_key}"]
+    sims = query_dataset(db, dataset, machine, keys=keys)
+    if parallel:
+        prefetch(db, sims)
     target = float(value)
-    return [
-        sim for sim in query_dataset(db, dataset, machine) if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)
-    ]
+    return [sim for sim in sims if np.any(temp(sim.meta_dict(), selec_key, n=0) == target)]
 
 
-def query_dataset(db: RemoteDB, dataset: str, machine: Optional[str] = None) -> list[Any]:
+def query_dataset(
+    db: RemoteDB, dataset: str, machine: Optional[str] = None, keys: Optional[Iterable[str]] = None
+) -> list[Any]:
     """All simulations for `dataset` (optionally restricted to `machine`), unfiltered by any
-    selection flag."""
+    selection flag. `keys`: metadata keys to fetch (see RemoteDB.query), None for all."""
     filters = {"dataset": dataset}
     if machine is not None:
         filters["machine"] = machine
-    return db.query(**filters)
+    return db.query(keys=keys, **filters)
