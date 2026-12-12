@@ -14,6 +14,11 @@ theme:
       scheme: slate
       primary: light blue
       accent: lime
+markdown_extensions:
+  - attr_list
+  - md_in_html
+extra_css:
+  - stylesheets/extra.css
 nav:
   - Home: index.md
 copyright: Data remain the property of the ITPA database contributors; cite the papers below when using them.
