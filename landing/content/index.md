@@ -8,12 +8,32 @@ IMAS `summary` IDS, one SimDB entry per pulse.
 
 ## How the data gets here
 
-1. **Source CSV:** The published database table, one row per time slice.
-2. **Crosswalk:** A per-database workbook mapping each column to an IMAS path,
-   with unit transforms, no-data markers and duplicate resolution.
-3. **IMAS `summary` IDS:** Each pulse is written as an IMAS `summary` IDS,
-   following the Data Dictionary paths in the crosswalk.
-4. **SimDB:** One entry per pulse, searchable by machine, pulse and metadata.
+<div class="grid cards pipeline" markdown>
+
+1. **Source CSV**
+
+    The published database table, one row per time slice.
+
+2. **Crosswalk**
+
+    A per-database workbook mapping each column to an IMAS path, with unit
+    transforms, no-data markers and duplicate resolution.
+
+3. **IMAS `summary` IDS**
+
+    Each pulse is written as an IMAS `summary` IDS, following the Data
+    Dictionary paths in the crosswalk.
+
+4. **SimDB**
+
+    One entry per pulse, searchable by machine, pulse and metadata.
+
+5. **Parquet tables**
+
+    One table per database, one row per time slice, refreshed daily from SimDB
+    for fast analysis.
+
+</div>
 
 ## Databases
 
