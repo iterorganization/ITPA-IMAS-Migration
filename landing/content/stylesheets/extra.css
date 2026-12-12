@@ -31,3 +31,8 @@
   font-weight: 700;
   font-size: 0.85em;
 }
+
+.md-typeset .pipeline > ol > li:hover::before {
+  background: var(--md-accent-fg-color);
+  color: var(--md-accent-bg-color);
+}
