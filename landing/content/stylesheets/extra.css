@@ -11,14 +11,23 @@
 
 .md-typeset .pipeline {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  counter-reset: step;
 }
 
-.md-typeset .grid.cards.pipeline > ol > li {
-  display: list-item;
-  list-style: decimal inside;
+.md-typeset .pipeline > ol > li {
+  counter-increment: step;
 }
 
-.md-typeset .grid.cards.pipeline > ol > li::marker {
-  color: var(--md-primary-fg-color);
+.md-typeset .pipeline > ol > li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-bottom: 0.5em;
+  border-radius: 50%;
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
   font-weight: 700;
+  font-size: 0.85em;
 }
