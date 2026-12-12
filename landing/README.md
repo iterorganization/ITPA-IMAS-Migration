@@ -14,7 +14,7 @@ python -m pip install -r landing/requirements.txt
 Preview locally with Zensical's development server:
 
 ```sh
-zensical serve --config-file landing/mkdocs.yml
+zensical serve --config-file landing/zensical.toml
 ```
 
 Open http://127.0.0.1:8000/. The preview reloads when the source changes.
@@ -22,7 +22,7 @@ Open http://127.0.0.1:8000/. The preview reloads when the source changes.
 To build static files without running a server:
 
 ```sh
-zensical build --clean --strict --config-file landing/mkdocs.yml
+zensical build --clean --strict --config-file landing/zensical.toml
 ```
 
 The output is written to `landing/dist/itpea-landing/`. Deploy its contents using the
