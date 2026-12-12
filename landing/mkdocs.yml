@@ -1,0 +1,19 @@
+site_name: ITPEA Databases in IMAS
+site_description: ITPA multi-machine databases migrated to IMAS and served through SimDB.
+repo_url: https://github.com/iterorganization/ITPA-IMAS-Migration
+docs_dir: content
+site_dir: dist/itpea-landing
+theme:
+  variant: classic
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: green
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: light blue
+      accent: lime
+nav:
+  - Home: index.md
+copyright: Data remain the property of the ITPA database contributors; cite the papers below when using them.

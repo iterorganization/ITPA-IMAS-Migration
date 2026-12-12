@@ -1,0 +1,67 @@
+# ITPEA Databases in IMAS
+
+Multi-machine ITPA databases, migrated from their original CSV tables into the
+IMAS `summary` IDS, one SimDB entry per pulse.
+
+[Browse the data](https://itpea-db.iter.org/dashboard/) | [SimDB API](https://itpea-db.iter.org/scenarios/api/) |
+[Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md)
+
+## How the data gets here
+
+1. **Source CSV:** The published database table, one row per time slice.
+2. **Crosswalk:** A per-database workbook mapping each column to an IMAS path,
+   with unit transforms, no-data markers and duplicate resolution.
+3. **IMAS `summary` IDS:** Each pulse is written as an IMAS `summary` IDS,
+   following the Data Dictionary paths in the crosswalk.
+4. **SimDB:** One entry per pulse, searchable by machine, pulse and metadata.
+
+## Databases
+
+### Global H-mode Confinement Database
+
+DB5.2.3. The updated ITPA global H-mode confinement database.
+
+G. Verdoolaege *et al.*, Nucl. Fusion 61 076006 (2021).
+[Paper](https://doi.org/10.1088/1741-4326/abdb91) |
+[Variable definitions](https://osf.io/drwcq/)
+
+### L-mode Confinement Database
+
+LDB3.2. The ITER L-mode confinement database.
+
+S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303.
+[Paper](https://doi.org/10.1088/0029-5515/37/9/I10)
+
+### Global L-H Threshold Database
+
+IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
+
+Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008).
+[Paper](https://doi.org/10.1088/1742-6596/123/1/012033)
+
+### TC-26 Metal-Wall L-H Threshold
+
+2026 publication dataset. Multi-device database for the L-H threshold power
+scaling in metal-wall tokamaks.
+
+E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026).
+[Paper and data](https://doi.org/10.1088/1741-4326/ae39f2)
+
+## Access from Python or the command line
+
+Register this server as a SimDB remote once, then list or query entries:
+
+```sh
+simdb remote config new itpa https://itpea-db.iter.org/scenarios/api \
+    --firewall F5 --username <your ITER login>
+simdb remote itpa list
+```
+
+The analysis notebooks in the [ITPA-IMAS-Migration repository](https://github.com/iterorganization/ITPA-IMAS-Migration)
+read their data from this server through the same API.
+
+## More
+
+- [Crosswalk format and migration script reference](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md)
+- [Data logbook: known issues in the source tables](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration_data_logbook.md)
+- [SimDB](https://github.com/iterorganization/SimDB) and the [SimDB dashboard](https://github.com/iterorganization/SimDB-Dashboard)
