@@ -2,3 +2,17 @@
   color: var(--md-default-fg-color--light);
   font-size: 0.9em;
 }
+
+.md-typeset .pipeline {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.md-typeset .grid.cards.pipeline > ol > li {
+  display: list-item;
+  list-style: decimal inside;
+}
+
+.md-typeset .grid.cards.pipeline > ol > li::marker {
+  color: var(--md-primary-fg-color);
+  font-weight: 700;
+}
