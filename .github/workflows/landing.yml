@@ -1,0 +1,53 @@
+name: Build landing page
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+  pull_request:
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+      - name: Build landing page
+        run: uv run --no-project --python 3.14 --with-requirements landing/requirements.txt zensical build --clean --strict --config-file landing/mkdocs.yml
+      - name: Upload static site
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: landing-site
+          path: landing/dist/itpea-landing/
+          if-no-files-found: error
+      - name: Add preview instructions
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          {
+            echo '## Preview the landing page'
+            echo
+            printf '1. [Download the landing-site artifact](%s). GitHub sign-in and repository read access are required.\n' "$ARTIFACT_URL"
+            echo '2. Extract the archive.'
+            echo '3. Serve the extracted directory containing index.html:'
+            echo
+            echo '   ```sh'
+            echo '   python -m http.server 8000 --directory /path/to/extracted/landing-site'
+            echo '   ```'
+            echo
+            echo '4. Open http://localhost:8000/.'
+          } >> "$GITHUB_STEP_SUMMARY"
