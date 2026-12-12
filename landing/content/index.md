@@ -84,6 +84,11 @@ simdb remote itpa list
 The analysis notebooks in the [ITPA-IMAS-Migration repository](https://github.com/iterorganization/ITPA-IMAS-Migration)
 read their data from this server through the same API.
 
+## Parquet tables for analysis { #tables }
+
+The ITPEA service publishes [Parquet tables for analysis](https://itpea-db.iter.org/#tables),
+with one row per time slice.
+
 ## More
 
 - [Crosswalk format and migration script reference](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md)
