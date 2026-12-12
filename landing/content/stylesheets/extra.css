@@ -1,3 +1,9 @@
+.md-typeset .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .md-typeset .card-meta {
   color: var(--md-default-fg-color--light);
   font-size: 0.9em;

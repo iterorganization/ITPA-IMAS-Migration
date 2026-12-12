@@ -3,8 +3,11 @@
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
-[Browse the data](https://itpea-db.iter.org/dashboard/) | [SimDB API](https://itpea-db.iter.org/scenarios/api/) |
-[Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md)
+[Explore the data](/explore/){ .md-button .md-button--primary }
+[Browse the data](https://itpea-db.iter.org/dashboard/){ .md-button }
+[SimDB API](https://itpea-db.iter.org/scenarios/api/){ .md-button }
+[Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
+{ .actions }
 
 ## How the data gets here
 
