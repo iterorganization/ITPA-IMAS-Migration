@@ -1,0 +1,74 @@
+name: Build landing page
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+  pull_request:
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: latest-known
+          require-checksums: true
+      - name: Build landing page
+        run: uv run --no-project --python 3.14 --with-requirements landing/requirements.txt zensical build --clean --strict --config-file landing/zensical.toml
+      - name: Upload static site
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: landing-site
+          path: landing/dist/itpea-landing/
+          if-no-files-found: error
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: landing/dist/itpea-landing/
+      - name: Add preview instructions
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          {
+            echo '## Preview the landing page'
+            echo
+            printf '[Download the landing-site artifact](%s), or use the authenticated GitHub CLI:\n' "$ARTIFACT_URL"
+            echo
+            echo '```sh'
+            printf 'gh run download %s --repo %s --name landing-site --dir landing-site\n' "$RUN_ID" "$REPOSITORY"
+            echo 'python -m http.server 8000 --directory landing-site'
+            echo '```'
+            echo
+            echo 'Open http://localhost:8000/. GitHub sign-in and repository read access are required to download the artifact.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,38 @@
+.md-typeset .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.md-typeset .card-meta {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.9em;
+}
+
+.md-typeset .pipeline {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  counter-reset: step;
+}
+
+.md-typeset .pipeline > ol > li {
+  counter-increment: step;
+}
+
+.md-typeset .pipeline > ol > li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-bottom: 0.5em;
+  border-radius: 50%;
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+  font-weight: 700;
+  font-size: 0.85em;
+}
+
+.md-typeset .pipeline > ol > li:hover::before {
+  background: var(--md-accent-fg-color);
+  color: var(--md-accent-bg-color);
+}
