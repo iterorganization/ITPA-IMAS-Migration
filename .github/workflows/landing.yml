@@ -37,17 +37,18 @@ jobs:
       - name: Add preview instructions
         env:
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           {
             echo '## Preview the landing page'
             echo
-            printf '1. [Download the landing-site artifact](%s). GitHub sign-in and repository read access are required.\n' "$ARTIFACT_URL"
-            echo '2. Extract the archive.'
-            echo '3. Serve the extracted directory containing index.html:'
+            printf '[Download the landing-site artifact](%s), or use the authenticated GitHub CLI:\n' "$ARTIFACT_URL"
             echo
-            echo '   ```sh'
-            echo '   python -m http.server 8000 --directory /path/to/extracted/landing-site'
-            echo '   ```'
+            echo '```sh'
+            printf 'gh run download %s --repo %s --name landing-site --dir landing-site\n' "$RUN_ID" "$REPOSITORY"
+            echo 'python -m http.server 8000 --directory landing-site'
+            echo '```'
             echo
-            echo '4. Open http://localhost:8000/.'
+            echo 'Open http://localhost:8000/. GitHub sign-in and repository read access are required to download the artifact.'
           } >> "$GITHUB_STEP_SUMMARY"
