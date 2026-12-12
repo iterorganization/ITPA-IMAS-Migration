@@ -5,6 +5,9 @@ docs_dir: content
 site_dir: dist/itpea-landing
 theme:
   variant: classic
+  features:
+    - navigation.expand
+    - navigation.sections
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -21,4 +24,7 @@ extra_css:
   - stylesheets/extra.css
 nav:
   - Home: index.md
+  - Documentation:
+      - Migration docs: https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md
+      - Data logbook: https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration_data_logbook.md
 copyright: Data remain the property of the ITPA database contributors; cite the papers below when using them.
