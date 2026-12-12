@@ -17,35 +17,59 @@ IMAS `summary` IDS, one SimDB entry per pulse.
 
 ## Databases
 
-### Global H-mode Confinement Database
+<div class="grid cards" markdown>
 
-DB5.2.3. The updated ITPA global H-mode confinement database.
+- **Global H-mode Confinement Database**
 
-G. Verdoolaege *et al.*, Nucl. Fusion 61 076006 (2021).
-[Paper](https://doi.org/10.1088/1741-4326/abdb91) |
-[Variable definitions](https://osf.io/drwcq/)
+    DB5.2.3. The updated ITPA global H-mode confinement database.
 
-### L-mode Confinement Database
+    Licence: CC BY 4.0
+    { .card-meta }
 
-LDB3.2. The ITER L-mode confinement database.
+    G. Verdoolaege *et al.*, Nucl. Fusion 61 076006 (2021).
+    { .card-meta }
 
-S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303.
-[Paper](https://doi.org/10.1088/0029-5515/37/9/I10)
+    [Paper](https://doi.org/10.1088/1741-4326/abdb91) |
+    [Variable definitions](https://osf.io/drwcq/)
 
-### Global L-H Threshold Database
+- **L-mode Confinement Database**
 
-IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
+    LDB3.2. The ITER L-mode confinement database.
 
-Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008).
-[Paper](https://doi.org/10.1088/1742-6596/123/1/012033)
+    Licence: none yet (publication pending)
+    { .card-meta }
 
-### TC-26 Metal-Wall L-H Threshold
+    S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303.
+    { .card-meta }
 
-2026 publication dataset. Multi-device database for the L-H threshold power
-scaling in metal-wall tokamaks.
+    [Paper](https://doi.org/10.1088/0029-5515/37/9/I10)
 
-E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026).
-[Paper and data](https://doi.org/10.1088/1741-4326/ae39f2)
+- **Global L-H Threshold Database**
+
+    IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
+
+    Licence: none yet (publication pending)
+    { .card-meta }
+
+    Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008).
+    { .card-meta }
+
+    [Paper](https://doi.org/10.1088/1742-6596/123/1/012033)
+
+- **TC-26 Metal-Wall L-H Threshold**
+
+    2026 publication dataset. Multi-device database for the L-H threshold power
+    scaling in metal-wall tokamaks.
+
+    Licence: CC BY 4.0
+    { .card-meta }
+
+    E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026).
+    { .card-meta }
+
+    [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2)
+
+</div>
 
 ## Access from Python or the command line
 
