@@ -31,6 +31,10 @@ PAGE_SIZE = 2000
 # per request, and checksums), so keep it low on a shared login node.
 DOWNLOAD_WORKERS = 3
 
+# Resolution of the figures the notebooks save (dpi). 300 is print quality and fits the memory of a laptop or a
+# codespace; much higher values (900+) of wide multi-panel figures can exhaust it. Override with FIG_DPI=900.
+FIG_DPI = int(os.environ.get("FIG_DPI", "300"))
+
 # HDF5 files of a pulse to download (RemoteDB(files=...)): None = all of them.
 SUMMARY_ONLY = ("master.h5", "summary.h5")  # enough when no temporary-IDS quantity is needed
 
