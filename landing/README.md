@@ -4,7 +4,7 @@ A static page plus a small nginx reverse proxy that puts the whole service behin
 
 | Path | Served by |
 |---|---|
-| `/` | this landing page (`site/`) |
+| `/` | this landing page (built from `content/`) |
 | `/dashboard/` | SimDB dashboard (default `host.docker.internal:80`) |
 | `/scenarios/api/` (also `/api`, `/scenarios`, `/swaggerui`) | SimDB server (default `host.docker.internal:5000`), with the prefix stripped and passed as `X-Forwarded-Prefix` |
 | `/explore/` | explorer page (`site/explore/`): filters, scatter plot and table of every time slice, from `/data/explorer.json`; each point links to `/dashboard/uuid/<uuid>`. Plotly is self-hosted in `site/explore/vendor/` (MIT) |
@@ -24,7 +24,11 @@ API access rules: `nginx/templates/simdb-acl.conf.template`. The site-specific e
 ## Layout
 
 ```
-site/                           index.html, style.css (edit these to change the page)
+content/index.md                the page, in Markdown (edit this to change the page)
+content/stylesheets/extra.css   extra styling on top of the Zensical theme
+zensical.toml                   site name, menu, theme; requirements.txt: Zensical version
+site/                           static files added to the built page as they are: explore/ (explorer),
+                                style.css and fonts/ (used by the explorer)
 nginx/templates/                upstreams + HTTP server, envsubst-processed at container start
 nginx/snippets/locations.conf   routes (/, /dashboard/, /scenarios/api/, /data/), shared by HTTP and HTTPS
 nginx/https/https.conf          optional HTTPS server (443)
@@ -32,7 +36,7 @@ docker-compose.yml              nginx:1.27-alpine, publishes LANDING_PORT (defau
 docker-compose.https.yml        optional overlay: publishes 443 and mounts the TLS certificate
 itpea-landing.service           systemd unit (runs docker compose from /opt/itpea-landing)
 itpea-landing.env.example       ports/hosts, installed as /etc/itpea-landing/itpea-landing.env
-Makefile                        install / update / uninstall
+Makefile                        site (build) / install / update / uninstall
 ```
 
 ## Install on the server VM
@@ -74,17 +78,25 @@ self-signed one is enough; if IT requires a CA-signed certificate, put it in
 
 ## Update the page
 
-Edit `site/`, commit, then on the VM:
+Edit `content/index.md` (Markdown), commit, then on the VM:
 
 ```bash
 git pull
-sudo make -C landing update     # copies site/ and nginx/ to /opt/itpea-landing and reloads
+sudo make -C landing update     # builds the page, copies it and nginx/ to /opt/itpea-landing, reloads
+```
+
+The page is built with [Zensical](https://zensical.org) into `dist/itpea-landing/` (not in git). `make site`
+uses `zensical` when it is installed, otherwise a temporary `python:3.13-slim` container, so the server needs
+only Docker. To preview while editing, with Zensical installed (`pip install -r landing/requirements.txt`):
+
+```bash
+zensical serve --config-file landing/zensical.toml     # http://127.0.0.1:8000/, reloads on save
 ```
 
 ## Run locally
 
 ```bash
 cd landing
-make up                         # http://localhost:8081/
+make up                         # builds the page, then http://localhost:8081/
 make down
 ```

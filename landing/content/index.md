@@ -4,8 +4,8 @@ Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
 [Explore the data](/explore/){ .md-button .md-button--primary }
-[Browse the data](https://itpea-db.iter.org/dashboard/){ .md-button }
-[SimDB API](https://itpea-db.iter.org/scenarios/api/){ .md-button }
+[Browse the data](/dashboard/){ .md-button }
+[SimDB API](/scenarios/api/){ .md-button }
 [Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
 { .actions }
 
@@ -42,9 +42,9 @@ IMAS `summary` IDS, one SimDB entry per pulse.
 
 <div class="grid cards" markdown>
 
-- **Global H-mode Confinement Database**
+- **ITPA Global H-mode Confinement Database**
 
-    DB5.2.3. The updated ITPA global H-mode confinement database.
+    `tau_e_hmode` · DB5.2.3 (HDB5V2.3). The updated ITPA global H-mode confinement database.
 
     Licence: CC BY 4.0
     { .card-meta }
@@ -53,11 +53,12 @@ IMAS `summary` IDS, one SimDB entry per pulse.
     { .card-meta }
 
     [Paper](https://doi.org/10.1088/1741-4326/abdb91) |
-    [Variable definitions](https://osf.io/drwcq/)
+    [Data and definitions (OSTI)](https://doi.org/10.11578/1814950) |
+    [Parquet table](/data/tau_e_hmode.parquet)
 
-- **L-mode Confinement Database**
+- **ITER L-mode Confinement Database**
 
-    LDB3.2. The ITER L-mode confinement database.
+    `tau_e_lmode` · LDB3.2. The ITER L-mode confinement database.
 
     Licence: none yet (publication pending)
     { .card-meta }
@@ -65,11 +66,12 @@ IMAS `summary` IDS, one SimDB entry per pulse.
     S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303.
     { .card-meta }
 
-    [Paper](https://doi.org/10.1088/0029-5515/37/9/I10)
+    [Paper](https://doi.org/10.1088/0029-5515/37/9/I10) |
+    [Parquet table](/data/tau_e_lmode.parquet)
 
-- **Global L-H Threshold Database**
+- **International Global L-H Threshold Database**
 
-    IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
+    `p_lh` · IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
 
     Licence: none yet (publication pending)
     { .card-meta }
@@ -77,11 +79,12 @@ IMAS `summary` IDS, one SimDB entry per pulse.
     Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008).
     { .card-meta }
 
-    [Paper](https://doi.org/10.1088/1742-6596/123/1/012033)
+    [Paper](https://doi.org/10.1088/1742-6596/123/1/012033) |
+    [Parquet table](/data/p_lh.parquet)
 
-- **TC-26 Metal-Wall L-H Threshold**
+- **Metal-Wall L-H Threshold Database (ITPA TC-26)**
 
-    2026 publication dataset. Multi-device database for the L-H threshold power
+    `p_lh_metal` · 2026 publication dataset. Multi-device database for the L-H threshold power
     scaling in metal-wall tokamaks.
 
     Licence: CC BY 4.0
@@ -90,7 +93,8 @@ IMAS `summary` IDS, one SimDB entry per pulse.
     E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026).
     { .card-meta }
 
-    [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2)
+    [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2) |
+    [Parquet table](/data/p_lh_metal.parquet)
 
 </div>
 
@@ -109,8 +113,24 @@ read their data from this server through the same API.
 
 ## Parquet tables for analysis { #tables }
 
-The ITPEA service publishes [Parquet tables for analysis](https://itpea-db.iter.org/#tables),
-with one row per time slice.
+[Explore the data](/explore/) shows every time slice of the four databases on one page: filters, a
+scatter plot of any two quantities (e.g. |I<sub>p</sub>| vs |B<sub>0</sub>|), a table, and a link
+from each point to its pulse in the SimDB dashboard.
+[`dictionary.json`](/data/dictionary.json) describes every column (IMAS Data Dictionary path and
+documentation, unit, type, source column and mapping status), as does each table's Parquet metadata.
+
+Each database is also available as one Parquet table, one row per time slice, with columns named
+after their IMAS path (e.g. `global_quantities.ip.value`) or source variable (`unmapped.<name>`),
+plus `simdb_alias` and `simdb_uuid` linking each row to its SimDB entry. The tables are rebuilt
+from SimDB every night; [`_manifest.json`](/data/_manifest.json) shows when each was last synced.
+
+With the repository's notebook helper (it logs in like your `itpa` SimDB remote and downloads a
+table again only when it changed):
+
+```python
+import _simdb_common as sc
+df = sc.load_lake("p_lh_metal")     # pandas DataFrame
+```
 
 ## More
 

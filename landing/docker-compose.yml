@@ -11,7 +11,7 @@ services:
     ports:
       - "${LANDING_PORT:-8081}:80"
     volumes:
-      - ./site:/usr/share/nginx/html:ro
+      - ${LANDING_SITE_DIR:-./site}:/usr/share/nginx/html:ro
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
       - ${LANDING_ACL_DIR:-/etc/itpea-landing/acl}:/etc/nginx/acl:ro
