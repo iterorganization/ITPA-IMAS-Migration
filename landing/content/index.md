@@ -3,11 +3,16 @@
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
-[Explore the data](/explore/){ .md-button .md-button--primary }
-[Browse the data](/dashboard/){ .md-button }
+[Data Explorer](/explore/){ .md-button .md-button--primary }
+[Pulse Catalogue](/dashboard/){ .md-button }
 [SimDB API](/scenarios/api/){ .md-button }
-[Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
+[Migration Guide](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
 { .actions }
+
+- **Data Explorer**: plot, filter and compare every time slice of the four databases on one page.
+- **Pulse Catalogue**: search for a pulse and open its full SimDB entry (the SimDB dashboard).
+- **SimDB API**: the same entries from Python or the command line (see [below](#access-from-python-or-the-command-line)).
+- **Migration Guide**: how each CSV column was mapped to IMAS (crosswalks, units, transforms).
 
 ## How the data gets here
 
@@ -113,9 +118,9 @@ read their data from this server through the same API.
 
 ## Parquet tables for analysis { #tables }
 
-[Explore the data](/explore/) shows every time slice of the four databases on one page: filters, a
+The [Data Explorer](/explore/) shows every time slice of the four databases on one page: filters, a
 scatter plot of any two quantities (e.g. |I<sub>p</sub>| vs |B<sub>0</sub>|), a table, and a link
-from each point to its pulse in the SimDB dashboard.
+from each point to its pulse in the Pulse Catalogue.
 [`dictionary.json`](/data/dictionary.json) describes every column (IMAS Data Dictionary path and
 documentation, unit, type, source column and mapping status), as does each table's Parquet metadata.
 
