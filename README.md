@@ -33,11 +33,32 @@ only, pulses with several time-slices also with their HDF5 files written under
 `resources/results/<dataset>/` and uploaded:
 
 ```bash
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --remote itpa
+idsmigration -e p_lh_metal -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa
 ```
+
+`-e` is the dataset alias (`p_lh_metal`, `p_lh`, `tau_e_hmode`, `tau_e_lmode`), used as the SimDB `dataset`
+value and alias prefix. It can be left out: it defaults to `database.alias` in the crosswalk's sidecar, and a
+value that does not match it is rejected.
 
 Pulses already on the server are skipped; `--replace` deletes and re-sends them, which needs the
 server's `admin` role. `--uploaded-by` sets the recorded uploader (default: your login name).
+
+To remove a whole dataset from the server, e.g. one uploaded under a former name (`tc26`, `2008`, `hmode`,
+`lmode`), use `delete_simdb_datasets`. It only lists the entries unless `--yes` is given, deletes only
+aliases starting with `<dataset>/` or `<dataset>-`, and needs the server's `admin` role:
+
+```bash
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode        # dry run
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode --yes  # delete
+```
+
+Deleted entries cannot be recovered: upload the replacements first and check the dry-run counts.
+
+Through the F5 (`--firewall F5`) the SimDB client sends no SimDB username, so the server sees `anonymous` and
+refuses deletes. Run the script on the server VM instead, against `http://localhost:5000` with the built-in `admin`
+user (password: `admin_password` in the server's `simdb.cfg`). It only needs the `simdb` package (Python >= 3.11):
+`simdb remote config new itpa-local http://localhost:5000 --username admin`, then
+`python src/itpa_imas_migration/delete_simdb_datasets.py --remote itpa-local tc26 2008 hmode lmode [--yes]`.
 
 ## Analysis notebooks
 
@@ -49,6 +70,25 @@ Each entry is one pulse. SimDB stores a numeric array only as `{min, max}`, whic
 time-slice pulse. For a pulse with several time-slices `_simdb_common` downloads its HDF5 files once
 through the API into a cache (`~/.cache/itpa_simdb/`) and
 uses the full per-slice arrays. `sc.report()` counts the pulses read from HDF5.
+
+### In GitHub Codespaces
+
+The notebooks also run unchanged in a [GitHub Codespace](https://github.com/codespaces), set up by
+`.devcontainer/`: Python 3.12, `imas-python` (with the `imas-core` HDF5 backend), SimDB from GitHub, the
+`notebooks` extra and an `itpa` SimDB remote.
+
+1. Optional, once: add a Codespaces secret `ITER_USERNAME` with your ITER login (GitHub > Settings >
+   Codespaces > Secrets, available to this repository). Without it, configure the remote by hand (step 3).
+2. On the repository page: **Code > Codespaces > Create codespace on `<branch>`**. The first start installs
+   everything (a few minutes).
+3. Check in the terminal: `simdb remote config list` shows `itpa`. If not:
+   `simdb remote config new itpa https://itpea-db.iter.org/scenarios/api --firewall F5 --username <ITER login> --default`.
+4. Open a notebook, pick the Python 3.12 kernel and run it. The first SimDB call asks for your ITER password
+   (F5 login); the session cookie is then kept in the codespace.
+
+The codespace keeps its files (and the HDF5 cache) until it is deleted; stop it when done to save the free
+monthly hours. The notebooks that read the source CSVs (`original_data`, the CSV cell of `tau_e_lmode_analysis`)
+need those files in `resources/input/`, which is not in git.
 
 ## License
 

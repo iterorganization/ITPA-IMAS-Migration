@@ -198,15 +198,17 @@ def check_standard_names(value: Any, name: str) -> str:
     return value.strip()
 
 
-DATABASE_STR_FIELDS = ("name", "version", "definitions", "paper")
+DATABASE_STR_FIELDS = ("alias", "name", "version", "license", "definitions", "paper")
 DATABASE_LIST_FIELDS = ("csv", "authors", "maintainers", "previous_maintainers")
+_ALIAS_RE = re.compile(r"[a-z][a-z0-9_]*")
 
 
 def check_database(value: Any) -> dict:
     """Validate the sidecar's `database` entry: a free-text description of the source database.
 
-    String fields: name, version, definitions (link to the variable-definitions sheet), paper
-    (citation). List-of-string fields: csv (source location), authors, maintainers,
+    String fields: alias (the dataset name used for the SimDB `dataset` key and entry aliases, and
+    the default for `-e`), name, version, license, definitions (link to the variable-definitions
+    sheet), paper (citation). List-of-string fields: csv (source location), authors, maintainers,
     previous_maintainers. Every field is optional. See `format_database_comment`.
     """
     if not isinstance(value, dict):
@@ -222,6 +224,10 @@ def check_database(value: Any) -> dict:
             raise ValueError(
                 f"database: unknown field {key!r}; expected one of {DATABASE_STR_FIELDS + DATABASE_LIST_FIELDS}"
             )
+    if "alias" in value and not _ALIAS_RE.fullmatch(value["alias"]):
+        raise ValueError(
+            f"database: alias {value['alias']!r} must be lowercase letters, digits and '_', starting with a letter"
+        )
     return value
 
 
@@ -238,6 +244,8 @@ def format_database_comment(database: dict) -> str | None:
         header += f" ({database['version']})"
     if header:
         parts.append(header)
+    if database.get("license"):
+        parts.append(f"License: {database['license']}")
     if database.get("definitions"):
         parts.append(f"Variable definitions: {database['definitions']}")
     if database.get("paper"):
@@ -703,21 +711,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "-e",
         "--experiment",
         type=str,
-        default="2008",
-        help="Sub-folder under resources/results/ for output \t(default=%(default)s)",
+        default=None,
+        help="Dataset alias: the SimDB `dataset` value, the prefix of every SimDB entry alias and the "
+        "sub-folder under resources/results/ for output. Must match the sidecar's database.alias "
+        "\t(default: database.alias from the sidecar)",
     )
     parser.add_argument(
         "-d",
         "--dataset",
         type=str,
-        default="2008_data.csv",
-        help="Input CSV filename under resources/input/ \t(default=%(default)s)",
+        default="IGDBTH4v7_2007Aug27.csv",
+        help="Input CSV (or .xlsx, first sheet) filename under resources/input/ \t(default=%(default)s)",
     )
     parser.add_argument(
         "-m",
         "--mapping",
         type=str,
-        default="2008_crosswalk.xlsx",
+        default="p_lh_crosswalk.xlsx",
         help="Crosswalk spreadsheet filename under resources/mappings/ \t(default=%(default)s)",
     )
     parser.add_argument(
@@ -870,8 +880,11 @@ def load_crosswalk(mapping_path: pathlib.Path, sidecar: dict[str, dict]) -> pd.D
 
 
 def load_dataset(data_path: pathlib.Path) -> pd.DataFrame:
-    """Import experimental data from csv, stripping whitespace from string cells."""
-    data = pd.read_csv(data_path)
+    """Import experimental data from csv (or the first sheet of an .xlsx), stripping whitespace from string cells."""
+    if pathlib.Path(data_path).suffix.lower() == ".xlsx":
+        data = pd.read_excel(data_path)
+    else:
+        data = pd.read_csv(data_path)
     return data.map(lambda x: x.strip() if isinstance(x, str) else x)
 
 
@@ -1297,7 +1310,7 @@ def set_version_put(ids: IDS) -> None:
 
     Sset the IDS's DD version".
     """
-    if not hasattr(ids.ids_properties, "version_put"):  
+    if not hasattr(ids.ids_properties, "version_put"):
         return
 
     version_put = ids.ids_properties.version_put
@@ -1322,6 +1335,7 @@ def make_manifest(
     summary_meta: dict,
     pulse_dir: pathlib.Path | None = None,
     code: CodeInfo = CodeInfo(),
+    database: dict | None = None,
 ) -> "Manifest":
     """Build a SimDB Manifest for one migrated pulse (one entry per pulse).
 
@@ -1332,14 +1346,19 @@ def make_manifest(
     extract_variables) is split into "standard_name" and "unmapped" metadata groups per `name_kind`
     (from temp_var_name), so each is queryable as standard_name.<name> or unmapped.<name>. `code`
     identifies the migration code (empty fields omitted); it matches the `summary` IDS's own `code`
-    node, which SimDB also reads.
+    node, which SimDB also reads. `database` (the sidecar's `database` section) names the source
+    database in the description and supplies the `license` key, when it has one.
     """
+    database = database or {}
+    source = database.get("name") or dataset
     metadata = [
         {"dataset": dataset},
         {"machine": machine},
         {"code": {k: v for k, v in code._asdict().items() if v and k != "description"}},
-        {"description": f"{machine} pulse from the {dataset} database migrated to SimDB metadata "},
+        {"description": f"{machine} pulse from the {source} ({dataset}) migrated to SimDB metadata"},
     ]
+    if database.get("license"):
+        metadata.append({"license": database["license"]})
     metadata += [{key: value} for key, value in summary_meta.items()]
     standard_vars = {name: v for name, v in variables.items() if name_kind.get(name) == "standard_name"}
     unmapped_vars = {name: v for name, v in variables.items() if name_kind.get(name, "unmapped") != "standard_name"}
@@ -1409,6 +1428,7 @@ def run_migration(
     per_time_slice: bool = True,
     resolve_spec: dict[str, dict] | None = None,
     header: IdsHeader = IdsHeader(),
+    database: dict | None = None,
 ) -> None:
     """Build and write each pulse to disk immediately, without accumulating in memory.
 
@@ -1422,7 +1442,8 @@ def run_migration(
     to HDF5 under `output_dir` and attached as the entry's output, the files keep the per-slice values.
 
     `header` (comment, creation date, provenance, code; see `new_ids`) is stamped onto every root
-    in every pulse; its `code` also goes into each SimDB manifest.
+    in every pulse; its `code` also goes into each SimDB manifest, as does `database` (the sidecar
+    section; see `make_manifest`).
     """
     # name -> "standard_name"/"unmapped", used to split SimDB manifest variables (see make_manifest).
     temp_name_kind = dict(
@@ -1549,6 +1570,7 @@ def run_migration(
                 summary_meta,
                 pulse_dir,
                 header.code or CodeInfo(),
+                database,
             )
             if simdb_ingest(db, config, manifest, alias):
                 ingested += 1
@@ -1570,6 +1592,18 @@ def run_migration(
 # ---------------------------------------------------------------------------
 
 
+def resolve_experiment(experiment: str | None, alias: str | None) -> str:
+    """The dataset name for this run: `-e`, or the sidecar's `database.alias` when `-e` is not given.
+
+    Both given and different is an error, so a dataset cannot be uploaded to SimDB under a wrong name.
+    """
+    if experiment and alias and experiment != alias:
+        raise SystemExit(f"-e {experiment!r} does not match the sidecar's database.alias {alias!r}")
+    if not (experiment or alias):
+        raise SystemExit("No dataset name: give -e, or set database.alias in the crosswalk's sidecar")
+    return experiment or alias
+
+
 def main(argv: list[str] | None = None, db: Any = None) -> None:
     """Run the CSV -> IDS migration pipeline.
 
@@ -1587,8 +1621,9 @@ def main(argv: list[str] | None = None, db: Any = None) -> None:
     VERBOSE = args.verbose
     mapping_path = ROOT / "resources" / "mappings" / args.mapping
     dataset_path = ROOT / "resources" / "input" / args.dataset
-    output_dir = ROOT / "resources" / "results" / args.experiment
     sidecar = load_sidecar(mapping_path)
+    args.experiment = resolve_experiment(args.experiment, sidecar["database"].get("alias"))
+    output_dir = ROOT / "resources" / "results" / args.experiment
     crosswalk = load_crosswalk(mapping_path, sidecar)
     data = load_dataset(dataset_path)
     factory = imas.IDSFactory(version=args.dd_version)
@@ -1635,6 +1670,7 @@ def main(argv: list[str] | None = None, db: Any = None) -> None:
             references=tuple(database_references(sidecar["database"])),
             code=code_info(),
         ),
+        database=sidecar["database"],
     )
     if uploader is not None and not upload_to_simdb_server.report(uploader):
         sys.exit(1)

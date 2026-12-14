@@ -23,6 +23,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "black>=24.4"]
+# Extra packages used by the analysis notebooks in notebooks/ (also installed by .devcontainer/).
+notebooks = ["matplotlib>=3.7", "scipy>=1.10", "ipykernel>=6"]
 
 [project.scripts]
 idsmigration = "itpa_imas_migration.idsmigration:main"

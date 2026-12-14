@@ -1,6 +1,6 @@
 # IDS Migration: Crosswalk Format and Script Reference
 
-The `idsmigration` script converts tabular experimental data (CSV) into IMAS IDS objects written to HDF5.  It is driven entirely by a spreadsheet called the **crosswalk** (e.g. `resources/mappings/tc26_crosswalk.xlsx`). Everything below describes how to read existing crosswalks and create new ones.
+The `idsmigration` script converts tabular experimental data (CSV) into IMAS IDS objects written to HDF5.  It is driven entirely by a spreadsheet called the **crosswalk** (e.g. `resources/mappings/p_lh_metal_crosswalk.xlsx`). Everything below describes how to read existing crosswalks and create new ones.
 
 ## Crosswalk columns
 
@@ -36,17 +36,24 @@ The idsmigration script has an additional dependency on openpyxl and SimDB (opti
 
 To run idsmigration, you need a data .csv file, and a crosswalk .xlsx file. There are four pre-made crosswalks in this directory under `resources/mappings`. The data .csv must be acquired yourself, as it cannot be made publically available in this repository. 
 
-For example, the TC-26 data is available as a supplement to `DOI: 10.1088/1741-4326/ae39f2` at `iopscience.iop.org`. The H-mode confinement data is hosted by OSF at `https://osf.io/drwcq/overview`. 
+Each crosswalk is named after its dataset alias, which is also the SimDB `dataset` name:
+
+| Alias (`-e`)  | Database | Source data | License |
+| ------------- | -------- | ----------- | ------- |
+| `p_lh_metal`  | Metal-Wall L-H Threshold Database (ITPA TC-26), Delabie et al. 2026 | Supplementary material (csv + pdf) of `DOI: 10.1088/1741-4326/ae39f2` at `iopscience.iop.org` | CC BY 4.0 |
+| `p_lh`        | International Global Threshold Database (IGDBTH), Martin et al. 2008 | Not online: `IGDBTH4v7_2007Aug27.csv` + `IGDBTH4v7_db_description_2021.pdf` | none yet (publication form pending) |
+| `tau_e_hmode` | ITPA Global H-mode Confinement Database (DB5.2.3), Verdoolaege et al. 2021 | OSTI dataset `DOI: 10.11578/1814950` (not linked from the paper): `HDB5V2.3.xlsx` + `DB4v5_variables.pdf` + `HDB5v2.3_variable_definitions.doc` | CC BY 4.0 |
+| `tau_e_lmode` | ITER L-mode Confinement Database (LDB3.2), Kaye et al. 1997 | Not online: `ITERLDB3.2.csv`; variables described in the paper's appendices | none yet (publication form pending) |
 
 Once you have this, you can run the migration script. As an example:
 
-`idsmigration -e tc26 -d {TC26_DATA}.csv -m TC26_crosswalk.xlsx --simdb`
+`idsmigration -e p_lh_metal -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --simdb`
 
-`-e tc26` selects the experiment directory relative to `resources/output` where IDS HDF5 files are written for each pulse, if running without --simdb.
+`-e p_lh_metal` is the dataset alias: the SimDB `dataset` value, the prefix of every SimDB entry alias, and the directory under `resources/results` where IDS HDF5 files are written for each pulse. It is optional: by default it is taken from the sidecar's `database.alias`, and a value that differs from it is rejected.
 
-`-d {TC26_DATA}.csv` points to the location of the data .csv relative to `resources/input`. 
+`-d nfae39f2supp2.csv` points to the location of the data .csv (or .xlsx, first sheet) relative to `resources/input`. 
 
-`-m TC26_crosswalk.xlsx` selects the mapping file in `resources/mappings`.
+`-m p_lh_metal_crosswalk.xlsx` selects the mapping file in `resources/mappings`.
 
 `--simdb` is an optional flag which ingests each pulse into a local SimDB, with no input files attached: single time-slice pulses as metadata only, pulses with several time-slices also with their HDF5 files (see [SimDB ingestion](#simdb-ingestion---simdb)). To send the entries straight to a SimDB server instead, use `--remote <name>` (see the README).
 
@@ -274,7 +281,7 @@ A dict source is resolved per pulse against the pulse's machine name and written
 
 ## The sidecar
 
-Some per-variable information is a property of the **data**, not of the mapping, and is sparse: only a handful of variables carry it, and it is structured (a list, or a value per machine) rather than a single scalar. A crosswalk column would cost a cell on every row and force that structure to be stringified. It lives instead in a YAML **sidecar** named `<mapping stem>.yaml`, e.g. `resources/mappings/2008_crosswalk.yaml` for `resources/mappings/2008_crosswalk.xlsx`. It is auto-discovered from the existing `-m/--mapping` path; no CLI flag is involved.
+Some per-variable information is a property of the **data**, not of the mapping, and is sparse: only a handful of variables carry it, and it is structured (a list, or a value per machine) rather than a single scalar. A crosswalk column would cost a cell on every row and force that structure to be stringified. It lives instead in a YAML **sidecar** named `<mapping stem>.yaml`, e.g. `resources/mappings/p_lh_crosswalk.yaml` for `resources/mappings/p_lh_crosswalk.xlsx`. It is auto-discovered from the existing `-m/--mapping` path; no CLI flag is involved.
 
 The file has five optional top-level sections. Four are keyed by `csv_column`; `database` is the exception, a single whole-database description rather than one entry per variable. `sentinels` additionally accepts one reserved key, `global`, that is not a `csv_column` (see [`global`](#global-dataset-wide-placeholders)):
 
@@ -388,11 +395,13 @@ A free-text description of the source database as a whole -- not a per-variable 
 
 ```yaml
 database:
+  alias: tau_e_hmode                                      # dataset name: SimDB `dataset`, default for -e
   name: "ITPA Global H-Mode Confinement Database"
-  version: "DB5.2.3"
-  definitions: "https://osf.io/drwcq/"                    # link to the variable-definitions document
+  version: "DB5.2.3 (HDB5V2.3)"
+  license: "CC BY 4.0"
+  definitions: "https://doi.org/10.11578/1814950"        # link to the variable-definitions document
   paper: "The updated ITPA global H-mode confinement database: description and analysis\", Nucl. Fusion 61 076006 (2021), https://doi.org/10.1088/1741-4326/abdb91"
-  csv: ["https://osf.io/zhwa3/download"]                  # where the source data can be obtained
+  csv: ["https://doi.org/10.11578/1814950"]              # where the source data can be obtained
   authors: ["Geert Verdoolaege", "Stanley Kaye"]
   maintainers: ["Geert Verdoolaege, Ghent University", "Knud Tomson, IPP Garching"]
   previous_maintainers: []
@@ -400,8 +409,10 @@ database:
 
 | Field                  | Type            | Meaning |
 | ----------------------- | --------------- | ------- |
+| `alias`                 | str             | Dataset name: the SimDB `dataset` value and entry-alias prefix, and the default for `-e` (lowercase letters, digits and `_`, starting with a letter; a different `-e` is rejected) |
 | `name`                  | str             | Name of the source database |
 | `version`               | str             | Version/release identifier |
+| `license`               | str             | License of the source data, e.g. `CC BY 4.0`, or `none (publication form pending)`; also written to the SimDB `license` key |
 | `definitions`           | str             | Link to the original variable-definitions document |
 | `paper`                 | str             | Citation for the associated paper (include a DOI/URL where available) |
 | `csv`                   | list of str     | Where the source data can be obtained (a stable external URL) |
@@ -409,7 +420,7 @@ database:
 | `maintainers`           | list of str     | Current maintainers |
 | `previous_maintainers`  | list of str     | Prior maintainers, if the database has changed hands |
 
-`format_database_comment()` renders every present field into a single ` -- `-joined string, written verbatim to `ids_properties.comment` on **every** top-level IDS created for **every** pulse (see `new_ids`). An absent or empty `database` section (or one where every field is blank/empty) renders to `None` and no comment is written -- this is expected while fields are still placeholders pending manual completion.
+`format_database_comment()` renders every present field except `alias` into a single ` -- `-joined string, written verbatim to `ids_properties.comment` on **every** top-level IDS created for **every** pulse (see `new_ids`). An absent or empty `database` section (or one where every field is blank/empty) renders to `None` and no comment is written -- this is expected while fields are still placeholders pending manual completion.
 
 The URLs found in `paper`, `csv` and `definitions` (in that order, non-URL text such as "TBD" ignored) are also recorded as provenance references of every IDS, each labelled with what it holds: `paper`, `source data` and `variable definitions` respectively. A URL given in several fields is recorded once with the labels joined, so point each field at the page that actually holds that resource (e.g. the article's `/data` page for the CSV and definitions, not the article itself). See `database_references()` and [IDS metadata written by the script](#ids-metadata-written-by-the-script).
 
@@ -527,23 +538,23 @@ The script is a command-line tool.
 
 ```bash
 # defaults: per-pulse grouping (one IDS set per machine/pulse combination)
-python idstools/scripts/bin/idsmigration
+idsmigration
 
 # override inputs / behaviour
-python idstools/scripts/bin/idsmigration -e 2008 -d 2008_data.csv -m 2008_crosswalk.xlsx \
+idsmigration -d IGDBTH4v7_2007Aug27.csv -m p_lh_crosswalk.xlsx \
     --dd-version 4.1.1
 
 # one-IDS-per-row (old behaviour, restored with --per-time-slice)
-python idstools/scripts/bin/idsmigration --per-time-slice
+idsmigration --per-time-slice
 ```
 
-Run `python idstools/scripts/bin/idsmigration -h` for the full help. The arguments and their defaults are:
+Run `idsmigration -h` for the full help. The arguments and their defaults are:
 
 | Argument             | Default               | Purpose |
 | -------------------- | --------------------- | ------- |
-| `-e`, `--experiment` | `2008`                | Sub-folder under `resources/results/` for output |
-| `-d`, `--dataset`    | `2008_data.csv`       | Input CSV filename under `resources/input/` |
-| `-m`, `--mapping`    | `2008_crosswalk.xlsx` | Crosswalk spreadsheet filename under `resources/mappings/` |
+| `-e`, `--experiment` | sidecar `database.alias` | Dataset alias: SimDB `dataset` value, entry-alias prefix and sub-folder under `resources/results/` for output; must match `database.alias` when both are set |
+| `-d`, `--dataset`    | `IGDBTH4v7_2007Aug27.csv` | Input CSV (or .xlsx, first sheet) filename under `resources/input/` |
+| `-m`, `--mapping`    | `p_lh_crosswalk.xlsx` | Crosswalk spreadsheet filename under `resources/mappings/` |
 | `--dd-version`       | `4.1.1`               | Data Dictionary version used to build the IDS factory |
 | `--validate`         | off                   | Run crosswalk/data/DD validation and exit; nothing is written |
 | `--simdb`            | off                   | Ingest each migrated pulse into the local SimDB; HDF5 is written only for multi time-slice pulses (see below) |
@@ -562,7 +573,7 @@ The crosswalk must contain rows mapping to `summary/machine` and `summary/pulse`
 Output is one directory per `(machine, pulse)` pair, named `{machine}_{pulse}`:
 
 ```
-resources/results/tc26/
+resources/results/p_lh_metal/
   aug_12345/
   aug_12346/
   jet_99001/
@@ -613,7 +624,7 @@ Lines reading `default (keep_first)` are the variables with no `resolve:` entry 
 Restores the original behaviour: each CSV row becomes an independent IDS set, written to a sequentially-numbered directory:
 
 ```
-resources/results/2008/
+resources/results/p_lh/
   pulse_0000/
   pulse_0001/
   ...
@@ -622,7 +633,7 @@ resources/results/2008/
 Each directory is a valid IMAS DBEntry accessible via:
 
 ```python
-uri = "imas:hdf5?path=resources/results/2008/pulse_0000;pulse=0"
+uri = "imas:hdf5?path=resources/results/p_lh/pulse_0000;pulse=0"
 with imas.DBEntry(uri, "r") as entry:
     summary = entry.get("summary")
 ```
@@ -637,8 +648,10 @@ Each entry's manifest carries:
 
 | Field                                   | Source |
 | --------------------------------------- | ------ |
-| `alias`                                 | **default mode:** `{dataset}/{machine}/{pulse}`; **`--per-time-slice` mode:** `{dataset}-{machine}-{index}`, where `dataset` is the `--experiment` value and `index` is a per-machine counter |
-| `metadata.dataset` / `metadata.machine` | the experiment label and the pulse's `summary/machine` value |
+| `alias`                                 | **default mode:** `{dataset}/{machine}/{pulse}`; **`--per-time-slice` mode:** `{dataset}-{machine}-{index}`, where `dataset` is the dataset alias (`-e`, default the sidecar's `database.alias`) and `index` is a per-machine counter |
+| `metadata.dataset` / `metadata.machine` | the dataset alias and the pulse's `summary/machine` value |
+| `metadata.description`                  | `<machine> pulse from the <database.name> (<alias>) migrated to SimDB metadata` |
+| `metadata.license`                      | the sidecar's `database.license`, when set |
 | `metadata.code`                         | `name`, `version`, `commit` and `repository` of the migration code (see [IDS metadata written by the script](#ids-metadata-written-by-the-script)); empty fields are omitted |
 | `metadata.standard_name.*`              | manifest quantities diverted from the in-memory `temporary` IDS (see [Diversion under `--simdb`](#diversion-under---simdb)) whose crosswalk row has a sidecar [`standard_names`](#standard_names) entry, keyed by that standard name |
 | `metadata.unmapped.*`                   | the same, for manifest quantities with no `standard_names` entry, keyed by `csv_column` instead |

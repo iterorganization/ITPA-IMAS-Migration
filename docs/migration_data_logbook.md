@@ -4,9 +4,12 @@
 **shot** = one `(TOK, SHOT)` pulse, spanning one or more timeslices.
 **cell** = one column value in one row.
 
+Dataset labels below predate the dataset aliases: `2008` = `p_lh` (IGDBTH), `tc26` = `p_lh_metal`,
+`h-mode` = `tau_e_hmode`, `l-mode` = `tau_e_lmode`. File names are those of the source files at the time.
+
 ## 1. Per-file structural issues
 
-### 1a. `2008_data.csv`
+### 1a. `2008_data.csv` (`p_lh`)
 
 | Issue | Column | Description | Extent |
 |---|---|---|---|
@@ -15,16 +18,17 @@
 | Shot-number reuse | `SHOT` | TUMAN-3M SHOT=12 = two distinct discharges sharing SHOT+TIME=0.0494 | 2 timeslices / 1 shot id |
 | Synthetic placeholders | `SHOT` | `DEMO-A/B/C/D`, `ITER`: blank/`1` SHOT, 2 density scenarios each | 10 timeslices / 5 pseudo-shots |
 | Malformed text | `PHASE_RED` (crosswalk discarded) | literal `" is missing"`, `"HSElMA is missing"` | 4 timeslices |
+| Unit error | `IP` | COMPASS 23580: `IP=2.28` (A per the variable sheet), 5 orders of magnitude below the other COMPASS rows (~0.1–0.4 MA); likely entered in a different unit. Migrated as is. (CHS at 2.2–5.3 kA is genuine: stellarator net current.) | 1 timeslice / 1 shot |
 
-### 1b. `tc26_data.csv`
+### 1b. `tc26_data.csv` (`p_lh_metal`)
 
 | Issue | Column | Detail | Extent |
 |---|---|---|---|
 | Exact duplicate row | all | JET 98969 @ TIME=50.135s, byte-identical across all 30 cols | 2 timeslices / 1 shot |
 | Whitespace in key | `TOK` | `" CMOD"` (leading space) vs `"CMOD"` | 25/77 CMOD timeslices |
-| Undocumented column | `FRACNMIN` | Not listed in the TC26 variable definition sheet; meaning unknown, so not added to `TC26_crosswalk.xlsx`. Numeric, fill 656/689 (95%), range [0, 1.697] excluding a `-1e-08` sentinel (x52, CMOD-exclusive) -- name suggests a minority-species fraction, but unconfirmed. | all 689 rows |
+| Undocumented column | `FRACNMIN` | Not listed in the TC26 variable definition sheet; meaning unknown, so not added to `p_lh_metal_crosswalk.xlsx`. Numeric, fill 656/689 (95%), range [0, 1.697] excluding a `-1e-08` sentinel (x52, CMOD-exclusive) -- name suggests a minority-species fraction, but unconfirmed. | all 689 rows |
 
-### 1c. `h-mode_data_V5.csv`
+### 1c. `h-mode_data_V5.csv` (`tau_e_hmode`)
 
 | Issue | Column | Description | Extent |
 |---|---|---|---|
@@ -37,6 +41,22 @@
 | 2008 ∩ h-mode | 244 | 344 |
 | 2008 ∩ tc26 | 0 | 0 |
 | tc26 ∩ h-mode | 9 | 0 |
+
+### 2a. Machine (`TOK`) names across datasets
+
+Machine names are migrated as is (`summary/machine`, SimDB `machine`), so a machine spelled differently in two
+datasets shows up as two machines when datasets are combined (e.g. by SimDB `machine` filter or per-machine plots).
+
+| Names | Datasets | Verdict | Evidence |
+|---|---|---|---|
+| `TUMAN-3M` vs `TUMAN3M` | 2008 (15 timeslices) vs h-mode (49) | **Same machine, inconsistent spelling.** Shot numbering differs too: 2008 `SHOT` 4–26, h-mode date-encoded `1997030605`–`2000032308`, so `(TOK,SHOT)` matching misses any overlap even after unifying the name. | same device (Ioffe Institute); 2008 `DATE` up to 1999-03-25 (mixed formats), h-mode 1997–2000 |
+| `" CMOD"` vs `CMOD` | tc26 | Same machine, leading space (see 1b); stripped on migration, SimDB has only `CMOD`. | — |
+| `DIII` vs `D3D` | l-mode (`DIII` 210, `D3D` 161); `D3D` also in 2008, h-mode | **Different machines**, not a typo: `DIII` = Doublet III (shots 22406–33913, 1982–1983), predecessor of DIII-D (`D3D`, shots from 53026, 1986 on). Don't merge. | `DATE`, `SHOT` ranges |
+| `JT60` vs `JT60U` | l-mode (`JT60` 622) vs 2008, h-mode (`JT60U`) | **Different machines**: JT-60 before its 1991 upgrade to JT-60U (l-mode `JT60` dates ≤ 1989-09-29, `JT60U` ≥ 1994). Don't merge. | `DATE` |
+| `ALCC` vs `CMOD` | l-mode | **Different machines**: `ALCC` = Alcator C (1981–1984), predecessor of Alcator C-Mod (`CMOD`, 1993 on). Don't merge. | `DATE`, `SHOT` ranges |
+
+All other names are used consistently across the four datasets. Unifying `TUMAN-3M`/`TUMAN3M` would need a per-machine
+value mapping on the `TOK` crosswalk row (not done yet).
 
 ## 3. Shared columns across the 344 (2008 ∩ h-mode) overlap timeslices
 
@@ -97,7 +117,7 @@ Shots driving the `NEL`/`PL`/`PLTH` >5% diffs: JET (all 8) 40943, 41679, 41687, 
 The sentinel values tend to be machine-specific, not column- or DB-specific.
 The same columns can mix blank and sentinel, e.g. 2008 `NELEDGE` = 5374 blank + 1227 CMOD sentinel + 1099 real.
 
-### 4a. `2008_data.csv`
+### 4a. `2008_data.csv` (`p_lh`)
 
 | Literal | Meaning | Cells | Cols | Machine |
 |---|---|---|---|---|
@@ -107,7 +127,7 @@ The same columns can mix blank and sentinel, e.g. 2008 `NELEDGE` = 5374 blank + 
 | `-1.29E-31` | unknown | 226 | 2 (`PDIV`,`PMAIN`) | all AUG |
 | `9999999` | sign-flip of int sentinel | 1 | 1 (`BSOURCE`) | — |
 
-### 4b. `h-mode_data_V5.csv`
+### 4b. `h-mode_data_V5.csv` (`tau_e_hmode`)
 
 | Literal | Cells | Cols | Machine |
 |---|---|---|---|
@@ -116,7 +136,7 @@ The same columns can mix blank and sentinel, e.g. 2008 `NELEDGE` = 5374 blank + 
 
 Missing is otherwise encoded as `0` or blank, not the `-9.999E-09` scheme.
 
-### 4c. `tc26_data.csv`
+### 4c. `tc26_data.csv` (`p_lh_metal`)
 
 | Literal | Cells | Cols | Machine |
 |---|---|---|---|
@@ -176,7 +196,7 @@ Future work: Merge tool, locate duplicates, apply a strategy (most-recent / aver
 | JET | 43 | 43 |
 | DIII-D | 5 | 0 |
 
-14 of AUG's 70 fall inside the STD5+ELMy subset used in `hmode_analysis.ipynb`.
+14 of AUG's 70 fall inside the STD5+ELMy subset used in `tau_e_hmode_analysis.ipynb`.
 
 Every blank row has one or more of `TAUTH1`, `TAUTH2`, `TAUMHD`, `TAUDIA` filled in instead, but only two of those four measure the same thing as `TAUTH`:
 
@@ -187,6 +207,6 @@ Every blank row has one or more of `TAUTH1`, `TAUTH2`, `TAUMHD`, `TAUDIA` filled
 | `TAUMHD` | *total* τ_E (fast-ion energy included, loss channels not subtracted) | no, different quantity |
 | `TAUDIA` | *total* τ_E, diamagnetic version | no, different quantity |
 
-`hmode_analysis.ipynb` falls back to `TAUTH2`, then `TAUTH1`. Compare to paper Table 1's per-machine STD5+ELMy counts: 
+`tau_e_hmode_analysis.ipynb` falls back to `TAUTH2`, then `TAUTH1`. Compare to paper Table 1's per-machine STD5+ELMy counts: 
 
 AUG was off by −11 (2133 vs. paper AUG+AUG-W 2144) with the 14 gaps left blank, vs. only +3 (2147) once they're filled from `TAUTH2`. `TAUTH1` is a second fallback for completeness.

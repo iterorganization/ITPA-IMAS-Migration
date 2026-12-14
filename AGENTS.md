@@ -18,9 +18,12 @@ script behaviour. Read it before changing either.
 pip install -e '.[dev]'          # Python >= 3.11; installs the two console scripts below
 
 # Migration: paths are relative to resources/input, resources/mappings, resources/results
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --validate   # validate only, write nothing
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx [--simdb] [--per-time-slice] [-v] [--dd-version 4.1.1]
-idsmigration -e tc26 -d nfae39f2supp2.csv -m TC26_crosswalk.xlsx --remote itpa [--replace] [--uploaded-by NAME]
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --validate   # validate only, write nothing
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx [-e p_lh_metal] [--simdb] [--per-time-slice] [-v] [--dd-version 4.1.1]
+idsmigration -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa [--replace] [--uploaded-by NAME]
+
+# Delete whole datasets (e.g. former names) from a SimDB server: dry run unless --yes; needs the admin role
+python -m itpa_imas_migration.delete_simdb_datasets --remote itpa tc26 2008 hmode lmode [--yes]
 
 # Blank crosswalk, or regenerate one for a new DD version keeping the manual columns
 generate-crosswalk [--dd-version 4.1.1] [--output out.xlsx] [--num-rows 200] [--from existing.xlsx]

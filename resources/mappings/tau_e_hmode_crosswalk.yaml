@@ -1,11 +1,16 @@
 database:
+  alias: tau_e_hmode
   name: ITPA Global H-Mode Confinement Database
-  version: DB5.2.3
-  definitions: https://osf.io/drwcq/
+  # DB5.2.3 is the same release as the OSTI file HDB5V2.3.xlsx.
+  version: DB5.2.3 (HDB5V2.3)
+  license: CC BY 4.0
+  # Not linked from the paper, but published on OSTI (dataset DOI 10.11578/1814950): HDB5V2.3.xlsx (data),
+  # DB4v5_variables.pdf and HDB5v2.3_variable_definitions.doc (variable definitions).
+  definitions: https://doi.org/10.11578/1814950
   paper: 'G. Verdoolaege et al., "The updated ITPA global H-mode confinement database: description and
     analysis", Nucl. Fusion 61 076006 (2021), https://doi.org/10.1088/1741-4326/abdb91'
   csv:
-  - https://osf.io/zhwa3/download
+  - https://doi.org/10.11578/1814950
   authors:
   - Geert Verdoolaege
   - Stanley Kaye
