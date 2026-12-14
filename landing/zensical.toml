@@ -24,6 +24,7 @@ md_in_html = {}
 
 [project.theme]
 variant = "classic"
+font = false
 features = ["navigation.expand", "navigation.sections"]
 
 [[project.theme.palette]]
