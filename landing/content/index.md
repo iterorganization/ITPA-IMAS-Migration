@@ -118,24 +118,24 @@ read their data from this server through the same API.
 
 ## Parquet tables for analysis { #tables }
 
-The [Data Explorer](/explore/) shows every time slice of the four databases on one page: filters, a
-scatter plot of any two quantities (e.g. |I<sub>p</sub>| vs |B<sub>0</sub>|), a table, and a link
-from each point to its pulse in the Pulse Catalogue.
-[`dictionary.json`](/data/dictionary.json) describes every column (IMAS Data Dictionary path and
-documentation, unit, type, source column and mapping status), as does each table's Parquet metadata.
-
 Each database is also available as one Parquet table, one row per time slice, with columns named
-after their IMAS path (e.g. `global_quantities.ip.value`) or source variable (`unmapped.<name>`),
-plus `simdb_alias` and `simdb_uuid` linking each row to its SimDB entry. The tables are rebuilt
-from SimDB every night; [`_manifest.json`](/data/_manifest.json) shows when each was last synced.
-
-With the repository's notebook helper (it logs in like your `itpa` SimDB remote and downloads a
-table again only when it changed):
+after their IMAS path (e.g. `global_quantities.ip.value`), rebuilt from SimDB every night. The
+[Data Explorer](/explore/) shows all of them on one page.
 
 ```python
 import _simdb_common as sc
 df = sc.load_lake("p_lh_metal")     # pandas DataFrame
 ```
+
+[Parquet tables](tables.md): files, column dictionary, units and conventions, Python examples.
+
+## AI assistants { #mcp }
+
+Ask questions about the databases in plain words from Claude Code, Claude Desktop, VS Code or the
+ITER-hosted model on SDCC: the assistant looks up columns, computes statistics per machine and opens
+plots in the Data Explorer, from the same tables.
+
+[AI assistants (MCP)](mcp.md): how to connect, what it can do, data access and licences.
 
 ## More
 
