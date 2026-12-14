@@ -222,7 +222,7 @@ EXPLORER_CASES = [
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not available")
 def test_explorer_link_matches_explorer_js():
-    """links.explorer_hash() gives the same fragment as stateToHash() in landing/site/explore/explore.js."""
+    """links.explorer_hash() gives the same fragment as stateToHash() in landing/content/explore/explore.js."""
     sel = {"paper": "sel", "other": "unsel", "all": "all"}
     states = []
     for case in EXPLORER_CASES:
@@ -244,7 +244,7 @@ def test_explorer_link_matches_explorer_js():
         }
         states.append(s)
     script = (
-        f"const C = require({json.dumps(str(REPO / 'landing/site/explore/explore.js'))});"
+        f"const C = require({json.dumps(str(REPO / 'landing/content/explore/explore.js'))});"
         "const states = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
         "console.log(JSON.stringify(states.map((s) => C.stateToHash(Object.assign({}, C.DEFAULTS, s)))));"
     )

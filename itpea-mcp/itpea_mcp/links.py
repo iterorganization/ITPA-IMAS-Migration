@@ -1,6 +1,6 @@
 """Links into the landing site: explorer views (/explore/#...), SimDB dashboard and API.
 
-explorer_hash() reproduces stateToHash() of landing/site/explore/explore.js, so a link opens exactly that view
+explorer_hash() reproduces stateToHash() of landing/content/explore/explore.js, so a link opens exactly that view
 (tests/test_itpea_mcp.py checks both give the same string).
 """
 

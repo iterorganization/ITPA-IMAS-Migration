@@ -7,7 +7,7 @@ A static page plus a small nginx reverse proxy that puts the whole service behin
 | `/` | this landing page (built from `content/`) |
 | `/dashboard/` | SimDB dashboard (default `host.docker.internal:80`) |
 | `/scenarios/api/` (also `/api`, `/scenarios`, `/swaggerui`) | SimDB server (default `host.docker.internal:5000`), with the prefix stripped and passed as `X-Forwarded-Prefix` |
-| `/explore/` | explorer page (`site/explore/`): filters, scatter plot and table of every time slice, from `/data/explorer.json`; each point links to `/dashboard/uuid/<uuid>`. Plotly is self-hosted in `site/explore/vendor/` (MIT) |
+| `/explore/` | explorer page (`content/explore/`, template `overrides/explorer.html`): filters, scatter plot and table of every time slice, from `/data/explorer.json`; each point links to `/dashboard/uuid/<uuid>`. Plotly is self-hosted in `content/explore/vendor/` (MIT) |
 | `/mcp` | MCP server for AI agents (`../itpea-mcp`) |
 | `/data/` | Parquet tables of the migrated datasets (`/srv/itpa-lake`, written by [`../lake`](../lake/README.md)), GET only |
 
@@ -25,10 +25,11 @@ API access rules: `nginx/templates/simdb-acl.conf.template`. The site-specific e
 
 ```
 content/index.md                the page, in Markdown (edit this to change the page)
-content/stylesheets/extra.css   extra styling on top of the Zensical theme
+content/tables.md, mcp.md, notebooks.md   the other pages (Parquet tables, AI assistants, Try it yourself)
+content/explore/                the Data Explorer: index.md (page), explore.js, vendor/ (Plotly)
+content/stylesheets/            extra.css (styling on top of the Zensical theme), explore.css (explorer)
+overrides/explorer.html         the explorer page template: theme header, then the full-window workspace
 zensical.toml                   site name, menu, theme; requirements.txt: Zensical version
-site/                           static files added to the built page as they are: explore/ (explorer),
-                                style.css and fonts/ (used by the explorer)
 nginx/templates/                upstreams + HTTP server, envsubst-processed at container start
 nginx/snippets/locations.conf   routes (/, /dashboard/, /scenarios/api/, /data/), shared by HTTP and HTTPS
 nginx/https/https.conf          optional HTTPS server (443)

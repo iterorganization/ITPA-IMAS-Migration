@@ -1,13 +1,19 @@
-/* Data Explorer workspace. Colours and fonts come from ../style.css (Material variables, light/dark).
-   Full-viewport shell: header 48px | toolbar 40px | workspace | status bar 28px; no page-level scrolling. */
+/* Data Explorer workspace (content/explore/, template overrides/explorer.html). Colours and fonts are the
+   theme's (Material variables, light/dark). Below the theme's header, the workspace fills the window:
+   toolbar 40px | workspace | status bar 28px; no page-level scrolling. Every rule is scoped to .ex-app or
+   ex-* classes, so this file does not change the other pages. */
 
-html, body.ex-app { height: 100%; overflow: hidden; }
+/* the page is a column: the theme's header, then the workspace filling the rest of the window */
+body:has(.ex-app) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+/* the explorer page has no site navigation drawer */
+body:has(.ex-app) .md-header label[for="__drawer"] { display: none; }
 /* `hidden` must win over the display rules below (filter lists, ranges bar, menus). */
 .ex-app [hidden] { display: none !important; }
-body.ex-app {
+.ex-app {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-rows: 48px 40px minmax(0, 1fr) 28px;
-  margin: 0;
+  grid-template-rows: 40px minmax(0, 1fr) 28px;
   font-size: 0.65rem;
   color: var(--md-default-fg-color);
   background: var(--md-default-bg-color);
@@ -16,12 +22,6 @@ body.ex-app {
   --ex-panel-bar: 34px;
   --ex-row-h: 24px;
 }
-
-/* ---- header ---- */
-.ex-header { position: static; height: 48px; box-shadow: none; }
-.ex-header__inner { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 0.8rem; }
-.ex-header__page { opacity: 0.85; font-size: 0.65rem; }
-.ex-header .md-header__title { line-height: 48px; margin-left: 0; font-size: 0.8rem; }
 
 /* ---- toolbar ---- */
 .ex-toolbar {

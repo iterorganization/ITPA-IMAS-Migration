@@ -215,7 +215,7 @@ def sync(db: Any, ds: str, lake: pathlib.Path, full: bool, previous: dict, mappi
 
 EXPLORER_FILE = "explorer.json"
 
-# Columns of the explorer page (landing/site/explore/): key -> (label, unit, scale applied to the lake value,
+# Columns of the explorer page (landing/content/explore/): key -> (label, unit, scale applied to the lake value,
 # lake column(s) or None for the derived ones below, absolute value?). The same IMAS summary paths in every dataset.
 EXPLORER_COLUMNS = {
     "time": ("Time", "s", 1.0, ["time"], False),
