@@ -36,30 +36,44 @@ How the CSV tables were mapped to IMAS (crosswalks, units, transforms): see the
 
 ## How the data gets here
 
-<div class="grid cards pipeline" markdown>
+<div class="flow" markdown>
 
 1. **Source CSV**
+
+    CSV table
+    { .flow-tag }
 
     The published database table, one row per time slice.
 
 2. **Crosswalk**
 
-    A per-database workbook mapping each column to an IMAS path, with unit
-    transforms, no-data markers and duplicate resolution.
+    Excel workbook
+    { .flow-tag }
+
+    Maps each column to an IMAS path, with unit transforms, no-data markers and duplicate
+    resolution.
 
 3. **IMAS `summary` IDS**
 
-    Each pulse is written as an IMAS `summary` IDS, following the Data
-    Dictionary paths in the crosswalk.
+    HDF5
+    { .flow-tag }
+
+    Each pulse is written as an IMAS `summary` IDS, following the Data Dictionary paths in the
+    crosswalk.
 
 4. **SimDB**
+
+    Database
+    { .flow-tag }
 
     One entry per pulse, searchable by machine, pulse and metadata.
 
 5. **Parquet tables**
 
-    One table per database, one row per time slice, refreshed daily from SimDB
-    for fast analysis.
+    Parquet
+    { .flow-tag }
+
+    One table per database, one row per time slice, refreshed daily for fast analysis.
 
 </div>
 
