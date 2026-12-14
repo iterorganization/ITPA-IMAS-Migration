@@ -358,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         write_dictionary(lake, args.mappings, manifest)
         return 0
 
-    db = sc.get_db(args.remote, args.files_root)
+    db = sc.get_db(args.remote, files_root=args.files_root)
     manifest["remote"] = db.remote
     manifest["hdf5_from"] = str(db.files_root) if db.files_root else "API download"
     manifest["server_version"] = str(getattr(db.api, "server_version", ""))

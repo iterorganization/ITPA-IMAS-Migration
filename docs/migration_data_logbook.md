@@ -18,6 +18,7 @@ Dataset labels below predate the dataset aliases: `2008` = `p_lh` (IGDBTH), `tc2
 | Shot-number reuse | `SHOT` | TUMAN-3M SHOT=12 = two distinct discharges sharing SHOT+TIME=0.0494 | 2 timeslices / 1 shot id |
 | Synthetic placeholders | `SHOT` | `DEMO-A/B/C/D`, `ITER`: blank/`1` SHOT, 2 density scenarios each | 10 timeslices / 5 pseudo-shots |
 | Malformed text | `PHASE_RED` (crosswalk discarded) | literal `" is missing"`, `"HSElMA is missing"` | 4 timeslices |
+| Unit error | `IP` | COMPASS 23580: `IP=2.28` (A per the variable sheet), 5 orders of magnitude below the other COMPASS rows (~0.1–0.4 MA); likely entered in a different unit. Migrated as is. (CHS at 2.2–5.3 kA is genuine: stellarator net current.) | 1 timeslice / 1 shot |
 
 ### 1b. `tc26_data.csv` (`p_lh_metal`)
 
@@ -40,6 +41,22 @@ Dataset labels below predate the dataset aliases: `2008` = `p_lh` (IGDBTH), `tc2
 | 2008 ∩ h-mode | 244 | 344 |
 | 2008 ∩ tc26 | 0 | 0 |
 | tc26 ∩ h-mode | 9 | 0 |
+
+### 2a. Machine (`TOK`) names across datasets
+
+Machine names are migrated as is (`summary/machine`, SimDB `machine`), so a machine spelled differently in two
+datasets shows up as two machines when datasets are combined (e.g. by SimDB `machine` filter or per-machine plots).
+
+| Names | Datasets | Verdict | Evidence |
+|---|---|---|---|
+| `TUMAN-3M` vs `TUMAN3M` | 2008 (15 timeslices) vs h-mode (49) | **Same machine, inconsistent spelling.** Shot numbering differs too: 2008 `SHOT` 4–26, h-mode date-encoded `1997030605`–`2000032308`, so `(TOK,SHOT)` matching misses any overlap even after unifying the name. | same device (Ioffe Institute); 2008 `DATE` up to 1999-03-25 (mixed formats), h-mode 1997–2000 |
+| `" CMOD"` vs `CMOD` | tc26 | Same machine, leading space (see 1b); stripped on migration, SimDB has only `CMOD`. | — |
+| `DIII` vs `D3D` | l-mode (`DIII` 210, `D3D` 161); `D3D` also in 2008, h-mode | **Different machines**, not a typo: `DIII` = Doublet III (shots 22406–33913, 1982–1983), predecessor of DIII-D (`D3D`, shots from 53026, 1986 on). Don't merge. | `DATE`, `SHOT` ranges |
+| `JT60` vs `JT60U` | l-mode (`JT60` 622) vs 2008, h-mode (`JT60U`) | **Different machines**: JT-60 before its 1991 upgrade to JT-60U (l-mode `JT60` dates ≤ 1989-09-29, `JT60U` ≥ 1994). Don't merge. | `DATE` |
+| `ALCC` vs `CMOD` | l-mode | **Different machines**: `ALCC` = Alcator C (1981–1984), predecessor of Alcator C-Mod (`CMOD`, 1993 on). Don't merge. | `DATE`, `SHOT` ranges |
+
+All other names are used consistently across the four datasets. Unifying `TUMAN-3M`/`TUMAN3M` would need a per-machine
+value mapping on the `TOK` crosswalk row (not done yet).
 
 ## 3. Shared columns across the 344 (2008 ∩ h-mode) overlap timeslices
 
