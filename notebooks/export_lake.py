@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     manifest_path = lake / "_manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"datasets": {}}
 
-    db = sc.get_db(args.remote, args.files_root)
+    db = sc.get_db(args.remote, files_root=args.files_root)
     manifest["remote"] = db.remote
     manifest["hdf5_from"] = str(db.files_root) if db.files_root else "API download"
     manifest["server_version"] = str(getattr(db.api, "server_version", ""))
