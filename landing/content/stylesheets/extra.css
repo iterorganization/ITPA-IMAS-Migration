@@ -36,3 +36,6 @@
   background: var(--md-accent-fg-color);
   color: var(--md-accent-bg-color);
 }
+/* Home page entry points: whole card clickable look, title link in the primary colour */
+.md-typeset .start > ul > li > p:first-child a { font-size: 1.05em; }
+.md-typeset .start > ul > li:hover { border-color: var(--md-primary-fg-color); }

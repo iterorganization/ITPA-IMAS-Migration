@@ -82,7 +82,7 @@ body:has(.ex-app) .md-header label[for="__drawer"] { display: none; }
   background: var(--md-default-bg-color);
 }
 .ex-side--left { width: var(--ex-left-w, 260px); }
-.ex-side--right { width: var(--ex-right-w, 320px); }
+.ex-side--right { width: var(--ex-right-w, 400px); }
 .ex-side[hidden], .ex-side[hidden] + .ex-resizer--v { display: none; }
 .ex-side__title { font-size: 0.75rem; margin: 0.2rem 0 0.5rem; }
 .ex-section { padding: 0.4rem 0; border-top: 0.05rem solid var(--ex-border); }
@@ -213,7 +213,7 @@ body.ex-resizing .ex-plot { pointer-events: none; }
 /* smaller screens (e.g. 1366x768): narrower side bars by default, compact toolbar */
 @media (max-width: 1400px) {
   .ex-side--left { width: var(--ex-left-w, 220px); }
-  .ex-side--right { width: var(--ex-right-w, 260px); }
+  .ex-side--right { width: var(--ex-right-w, 320px); }
   .ex-toolbar #ex-reset { display: none; }
   .ex-wide-only { display: none; }
   .ex-axis select { max-width: 9rem; }

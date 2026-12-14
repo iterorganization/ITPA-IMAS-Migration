@@ -3,18 +3,36 @@
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
-[Data Explorer](/explore/){ .md-button .md-button--primary }
-[Pulse Catalogue](/dashboard/){ .md-button }
-[Try it yourself](notebooks.md){ .md-button }
-[SimDB API](/scenarios/api/){ .md-button }
-[Migration Guide](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
-{ .actions }
+<div class="grid cards start" markdown>
 
-- **Data Explorer**: plot, filter and compare every time slice of the four databases on one page.
-- **Pulse Catalogue**: search for a pulse and open its full SimDB entry (the SimDB dashboard).
-- **Try it yourself**: run the analysis notebooks in your browser, in a ready-made environment.
-- **SimDB API**: the same entries from Python or the command line (see [below](#access-from-python-or-the-command-line)).
-- **Migration Guide**: how each CSV column was mapped to IMAS (crosswalks, units, transforms).
+-   **[Data Explorer](explore/index.md)**
+
+    Plot, filter and compare every time slice of the four databases on one page.
+
+-   **[Pulse Catalogue](/dashboard/)**
+
+    Search for a pulse and open its full SimDB entry.
+
+-   **[Try it yourself](notebooks.md)**
+
+    Run the analysis notebooks in your browser, in a ready-made environment.
+
+-   **[Parquet tables](tables.md)**
+
+    One table per database for your own analysis, with a column dictionary.
+
+-   **[AI assistants](mcp.md)**
+
+    Ask questions about the data in plain words from your AI assistant.
+
+-   **[SimDB API](#access-from-python-or-the-command-line)**
+
+    The same entries from Python or the command line.
+
+</div>
+
+How the CSV tables were mapped to IMAS (crosswalks, units, transforms): see the
+[Migration Guide](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md).
 
 ## How the data gets here
 
