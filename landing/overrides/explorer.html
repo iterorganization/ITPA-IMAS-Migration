@@ -2,6 +2,10 @@
     instead of the page body. Styles: content/stylesheets/explore.css; script: content/explore/explore.js. -#}
 {% extends "main.html" %}
 
+{#- no menu or table-of-contents columns and no footer: the workspace uses the whole window -#}
+{% block site_nav %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block container %}
 <div class="ex-app">
     <!-- Toolbar: panel toggles, viewing modes, result count -->
@@ -123,7 +127,7 @@
       <!-- Right sidebar: details of the current time slice -->
       <aside class="ex-side ex-side--right" id="ex-right" aria-label="Pulse details" aria-live="polite">
         <h2 class="ex-side__title">Pulse details</h2>
-        <div id="ex-details">
+        <div id="ex-details" class="ex-details">
           <p class="ex-hint">Click a point on the plot or a row in the table to see that time slice and open its pulse in SimDB.</p>
         </div>
       </aside>

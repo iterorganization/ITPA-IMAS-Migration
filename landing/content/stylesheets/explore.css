@@ -5,12 +5,17 @@
 
 /* the page is a column: the theme's header, then the workspace filling the rest of the window */
 body:has(.ex-app) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+/* the theme's page frame around the workspace: full width, no top margin, stretched to the bottom */
+body:has(.ex-app) .md-container,
+body:has(.ex-app) .md-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+body:has(.ex-app) .md-main__inner { flex: 1 1 auto; min-height: 0; height: auto; max-width: none; margin: 0; padding: 0; }
 /* the explorer page has no site navigation drawer */
 body:has(.ex-app) .md-header label[for="__drawer"] { display: none; }
 /* `hidden` must win over the display rules below (filter lists, ranges bar, menus). */
 .ex-app [hidden] { display: none !important; }
 .ex-app {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-rows: 40px minmax(0, 1fr) 28px;
