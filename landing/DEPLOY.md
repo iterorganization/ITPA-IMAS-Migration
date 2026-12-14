@@ -51,7 +51,7 @@ systemctl status itpea-landing --no-pager           # unit is active
 sudo docker ps --filter name=itpea-landing          # container is up and healthy
 curl -s  http://localhost:8081/healthz              # HTTP listener: prints "ok"
 curl -sk https://localhost/healthz                  # HTTPS listener: prints "ok"
-curl -sI http://localhost:8081/fonts/roboto-latin.woff2 | head -1   # fonts are served (200)
+curl -sI http://localhost:8081/assets/images/favicon.png | head -1   # page assets are served (200)
 ```
 
 Then open https://itpea-db.iter.org (Ctrl+Shift+R to bypass the browser cache).
@@ -59,7 +59,7 @@ Then open https://itpea-db.iter.org (Ctrl+Shift+R to bypass the browser cache).
 ## Later: update, logs, stop
 
 ```bash
-git pull && sudo make -C landing update             # deploy page changes and reload
+git pull && sudo make -C landing update             # build the page, deploy it and reload
 sudo docker logs --tail 50 itpea-landing            # nginx logs
 sudo journalctl -u itpea-landing --no-pager -n 50   # service logs
 sudo systemctl stop itpea-landing                   # stop the landing page
