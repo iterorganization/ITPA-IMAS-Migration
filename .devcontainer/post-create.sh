@@ -11,4 +11,7 @@ python -m pip install -e '.[notebooks]'
 
 mkdir -p notebooks/figs  # some notebooks save their figures here
 
+# A named Jupyter kernel for this Python, the first choice in VS Code's "Select Kernel".
+python -m ipykernel install --user --name itpa --display-name "ITPA notebooks (Python 3.12)"
+
 bash .devcontainer/setup-simdb-remote.sh
