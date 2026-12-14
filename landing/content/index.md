@@ -3,11 +3,16 @@
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
-[Explore the data](/explore/){ .md-button .md-button--primary }
-[Browse the data](https://itpea-db.iter.org/dashboard/){ .md-button }
+[Data Explorer](/explore/){ .md-button .md-button--primary }
+[Pulse Catalogue](https://itpea-db.iter.org/dashboard/){ .md-button }
 [SimDB API](https://itpea-db.iter.org/scenarios/api/){ .md-button }
-[Migration docs](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
+[Migration Guide](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
 { .actions }
+
+- **Data Explorer**: plot, filter and compare every time slice of the four databases on one page.
+- **Pulse Catalogue**: search for a pulse and open its full SimDB entry (the SimDB dashboard).
+- **SimDB API**: the same entries from Python or the command line (see [below](#access-from-python-or-the-command-line)).
+- **Migration Guide**: how each CSV column was mapped to IMAS (crosswalks, units, transforms).
 
 ## How the data gets here
 
