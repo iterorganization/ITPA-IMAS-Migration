@@ -17,14 +17,6 @@ https://itpea-db.iter.org/mcp
 
 Nothing needs to be installed. Contact the ITPEA team if your assistant needs help connecting.
 
-**On SDCC**, the ITER-hosted model can be used instead of an external AI provider, so the data stays
-at ITER:
-
-```sh
-module load Clive
-clive            # Claude Code with the ITER-hosted model; add the server as above
-```
-
 ## What it can do
 
 | Tool | What it returns |
@@ -46,8 +38,7 @@ paper subsets), the column dictionary of each database, and a prompt to reproduc
 - **Licences.** Individual rows (`query`, `get_pulse`) are returned only for the CC BY 4.0 databases
   (`tau_e_hmode`, `p_lh_metal`). `p_lh` and `tau_e_lmode` have no open licence yet and are available
   through statistics (`summarize`) only.
-- **Where answers go.** Everything a tool returns is sent to the AI model your assistant uses. With an
-  external provider that means outside ITER; with Clive on SDCC it stays at ITER.
+- **Where answers go.** Everything a tool returns is sent to the AI model your assistant uses.
 - **Freshness.** Answers come from the nightly tables; the sync time is part of every result.
 
 ## Example questions

@@ -131,9 +131,9 @@ df = sc.load_lake("p_lh_metal")     # pandas DataFrame
 
 ## AI assistants { #mcp }
 
-Ask questions about the databases in plain words from Claude Code, Claude Desktop, VS Code or the
-ITER-hosted model on SDCC: the assistant looks up columns, computes statistics per machine and opens
-plots in the Data Explorer, from the same tables.
+Ask questions about the databases in plain words from Claude Code, Claude Desktop or VS Code: the
+assistant looks up columns, computes statistics per machine and opens plots in the Data Explorer, from
+the same tables.
 
 [AI assistants (MCP)](mcp.md): how to connect, what it can do, data access and licences.
 
