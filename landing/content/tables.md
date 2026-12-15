@@ -25,7 +25,7 @@ The files are read-only and served with your ITER login, like the rest of this s
 - **`unmapped.<NAME>`** columns are source variables without an IMAS path (for example the paper
   selection flags), under their original name in the database.
 - **`simdb_alias`** and **`simdb_uuid`** link each row to its SimDB entry, so any time slice can be
-  opened in the [Pulse Catalogue](/dashboard/) or fetched through the SimDB API.
+  opened in the [SimDB Dashboard](/dashboard/) or fetched through the SimDB API.
 - Each column has an explicit type (floating point, integer or text); an empty cell means the value is
   missing in the source database or was a no-data marker there.
 
@@ -63,7 +63,7 @@ file.
 With the notebook helper of the
 [ITPA-IMAS-Migration repository](https://github.com/iterorganization/ITPA-IMAS-Migration)
 (`notebooks/_simdb_common.py`). It logs in like your `itpa` SimDB remote (see
-[Access from Python](index.md#access-from-python-or-the-command-line)) and downloads a table again
+[Access from Python](notebooks.md#access-from-python-or-the-command-line)) and downloads a table again
 only when it changed:
 
 ```python

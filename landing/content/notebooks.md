@@ -1,4 +1,4 @@
-# Try it yourself
+# Notebooks
 
 The analysis notebooks of the
 [ITPA-IMAS-Migration repository](https://github.com/iterorganization/ITPA-IMAS-Migration) reproduce
@@ -36,6 +36,18 @@ It builds the same environment as the codespace (set `ITER_USERNAME` in your env
 
 Without containers: install the repository with its notebook extras
 (`pip install -e '.[notebooks]'`, Python 3.11 or later) and follow the repository's README.
+
+## Access from Python or the command line
+
+Register this server as a SimDB remote once, then list or query entries:
+
+```sh
+simdb remote config new itpa https://itpea-db.iter.org/scenarios/api \
+    --firewall F5 --username <your ITER login>
+simdb remote itpa list
+```
+
+The notebooks use this remote: `SIMDB_REMOTE = "itpa"` in their setup cell.
 
 ## The notebooks
 

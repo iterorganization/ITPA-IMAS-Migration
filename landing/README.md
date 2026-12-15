@@ -25,7 +25,8 @@ API access rules: `nginx/templates/simdb-acl.conf.template`. The site-specific e
 
 ```
 content/index.md                the page, in Markdown (edit this to change the page)
-content/tables.md, mcp.md, notebooks.md   the other pages (Parquet tables, AI assistants, Try it yourself)
+content/pipeline.md, tables.md, mcp.md, notebooks.md   documentation pages (Ingestion pipeline, Parquet tables,
+                                AI assistants, Notebooks); the home page lists the databases and the tools
 content/explore/                the Data Explorer: index.md (page), explore.js, vendor/ (Plotly)
 content/stylesheets/            extra.css (styling on top of the Zensical theme), explore.css (explorer)
 overrides/explorer.html         the explorer page template: theme header, then the full-window workspace
