@@ -1,0 +1,10 @@
+# syntax=docker/dockerfile:1
+# PostgreSQL with the SimDB snapshot (snapshot/simdb.sql.gz, from `make snapshot`), restored on first start and
+# cleaned of personal data (90-sanitize.sql). Only reachable from the other containers of the stack.
+FROM postgres:17.12-alpine3.23
+ENV POSTGRES_USER=simdb \
+    POSTGRES_DB=simdb \
+    POSTGRES_HOST_AUTH_METHOD=trust \
+    POSTGRES_INITDB_ARGS="--locale-provider=icu --icu-locale=en_US.utf8"
+COPY itpea-container/snapshot/simdb.sql.gz /docker-entrypoint-initdb.d/10-simdb.sql.gz
+COPY itpea-container/simdb/90-sanitize.sql /docker-entrypoint-initdb.d/90-sanitize.sql

@@ -3,8 +3,8 @@
 One container with the landing site, the Data Explorer and the Parquet tables of the four databases.
 Read-only, no login: start it and open the browser.
 
-The SimDB dashboard, the SimDB API and the MCP server are not part of it (yet); their links answer
-"not in this container".
+The single image has no SimDB dashboard, SimDB API or MCP server (their links answer "not in this container");
+the full stack below adds them.
 
 **Licences.** `tau_e_hmode` and `p_lh_metal` are CC BY 4.0. `p_lh` and `tau_e_lmode` have no open licence yet:
 an image with them (the default, `DATASETS=all`) is for local and internal use only and must not be
@@ -73,3 +73,39 @@ pulled without logging in. Each image records the data release it contains (labe
 The workflow never publishes an image whose data contains `p_lh` or `tau_e_lmode` (listed as `restricted`
 in `_manifest.json`): it builds and checks it, then stops with a warning. The repository is public, so do
 not attach data with those two databases to a release either.
+
+## Full stack: everything (compose.yml)
+
+`compose.yml` adds the SimDB dashboard, the SimDB API with a **snapshot of the production SimDB** (all entries
+and their IMAS HDF5 files) and the MCP server, behind the same nginx on one port. No login, read-only: only
+the web container publishes a port, and it lets only GET/HEAD through to the dashboard and the API.
+
+```
+web        itpea-container image with nginx-stack.conf: site, explorer, /data/, and proxies to:
+simdb      SimDB server (published SimDB image, authentication none, snapshot files inside)
+simdb-db   PostgreSQL with the snapshot dump, restored on first start, personal data removed (90-sanitize.sql)
+redis      needed by the SimDB server
+dashboard  SimDB dashboard (image built from SimDB-Dashboard, as on the server)
+mcp        itpea-mcp, no login, with the Parquet tables inside
+```
+
+On the server VM (it has the production SimDB, the dashboard and itpea-mcp images):
+
+```bash
+cd ~/ITPA-IMAS-Migration/itpea-container
+make data LAKE=/srv/itpa-lake                       # Parquet tables (all four databases)
+sudo make snapshot                                  # production SimDB: database dump + files → snapshot/
+sudo docker ps --filter name=simdb-systemd-web --format '{{.Image}}'   # the production SimDB image
+sudo make stack-build SIMDB_IMAGE=<that image>      # same SimDB version as production
+sudo make stack-up PORT=8080                        # first start restores the database (minutes)
+make stack-check PORT=8080                          # 200 for site/data/dashboard/API/MCP, 403 for writes
+sudo make stack-down
+```
+
+`sudo make stack-save` writes all the stack's images to `itpea-container-stack.tar.gz`; on another computer:
+`docker load -i itpea-container-stack.tar.gz` and `docker compose -f compose.yml up -d` (with this folder's
+`compose.yml`), then open http://localhost:8080/.
+
+The snapshot holds every entry of the production SimDB, including `p_lh` and `tau_e_lmode`: the stack and its
+saved images are for internal use only. Personal data (watchers' e-mail addresses, uploaders' names) is removed
+when the database is restored; `snapshot/` itself still contains it and stays on the server (mode 0700).

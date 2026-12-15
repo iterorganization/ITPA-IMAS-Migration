@@ -7,6 +7,14 @@
 #   make run                    start it on http://localhost:$(PORT)/
 #   make check                  test the main URLs of the running container (fails on any unexpected status)
 #   make stop                   stop it
+#
+# Full stack (compose.yml: + SimDB dashboard, SimDB API with a snapshot of the production SimDB, MCP server):
+#   sudo make snapshot          copy the production SimDB (database dump + files) into snapshot/
+#   sudo make stack-build       build the stack's images (needs data/ and snapshot/)
+#   sudo make stack-up          start it on http://localhost:$(PORT)/ (first start restores the database: minutes)
+#   make stack-check            test it (site, data, dashboard, API, MCP; writes refused)
+#   sudo make stack-down        stop and remove its containers
+#   sudo make stack-save        all its images in one file, itpea-container-stack.tar.gz (+ compose.yml to run it)
 
 SHELL := /bin/sh
 
@@ -17,10 +25,17 @@ NAME ?= itpea-container
 PORT ?= 8080
 URL := http://127.0.0.1:$(PORT)
 
-.PHONY: help data data-archive sample image run check stop
+# Production SimDB (for make snapshot): its PostgreSQL container and its upload folder on this host.
+SIMDB_PG ?= simdb-systemd-postgres
+SIMDB_UPLOAD_DIR ?= /opt/simdb-server/upload_folder
+COMPOSE := docker compose -f compose.yml
+STACK_IMAGES := itpea-container-web:local itpea-container-simdb-db:local itpea-container-simdb:local \
+	itpea-container-mcp:local redis:8.10.3-alpine3.23 $${DASHBOARD_IMAGE:-simdb-dashboard:service}
+
+.PHONY: help data data-archive sample image run check stop snapshot stack-build stack-up stack-check stack-down stack-save
 
 help:
-	@sed -n '3,10p' Makefile
+	@sed -n '3,19p' Makefile
 
 data:
 	python3 prepare_data.py --lake $(LAKE) --out data --datasets $(DATASETS)
@@ -46,3 +61,30 @@ check:
 
 stop:
 	-docker stop $(NAME)
+
+snapshot:
+	install -d -m 0700 snapshot snapshot/files
+	docker exec -i $(SIMDB_PG) pg_dump --username=simdb --dbname=simdb --no-owner --no-privileges \
+		| gzip --best > snapshot/simdb.sql.gz.tmp && mv snapshot/simdb.sql.gz.tmp snapshot/simdb.sql.gz
+	cp -a $(SIMDB_UPLOAD_DIR)/. snapshot/files/
+	@du -sh snapshot/simdb.sql.gz snapshot/files
+
+stack-build:
+	@test -f data/explorer.json || { echo "data/ is empty: make data LAKE=<lake dir>"; exit 1; }
+	@test -f snapshot/simdb.sql.gz || { echo "snapshot/ is empty: sudo make snapshot"; exit 1; }
+	$(COMPOSE) build
+
+stack-up:
+	ITPEA_CONTAINER_PORT=$(PORT) $(COMPOSE) up -d
+	@echo "Starting; the first start restores the SimDB database. Then open $(URL)/ (make stack-check)"
+
+stack-check:
+	sh check.sh --stack $(URL)
+
+stack-down:
+	$(COMPOSE) down
+
+stack-save:
+	docker save $(STACK_IMAGES) | gzip > itpea-container-stack.tar.gz
+	@ls -lh itpea-container-stack.tar.gz
+	@echo "To run elsewhere: docker load -i itpea-container-stack.tar.gz, then docker compose -f compose.yml up -d (compose.yml from this folder)"

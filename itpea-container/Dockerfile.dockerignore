@@ -5,4 +5,5 @@
 !landing/content/
 !landing/overrides/
 !itpea-container/nginx.conf
+!itpea-container/nginx-stack.conf
 !itpea-container/data/

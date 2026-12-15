@@ -13,10 +13,12 @@ RUN zensical build --clean --strict --config-file zensical.toml
 
 # 2. Serve it with nginx, with the prepared data (itpea-container/data, see prepare_data.py).
 FROM nginx:1.27-alpine
+# nginx.conf: this image alone; nginx-stack.conf: in the full stack (compose.yml), with dashboard, API and MCP
+ARG NGINX_CONF=nginx.conf
 LABEL org.opencontainers.image.title="ITPEA container" \
       org.opencontainers.image.description="ITPA databases in IMAS: landing site, Data Explorer and Parquet tables" \
       org.opencontainers.image.source="https://github.com/iterorganization/ITPA-IMAS-Migration"
-COPY itpea-container/nginx.conf /etc/nginx/conf.d/default.conf
+COPY itpea-container/${NGINX_CONF} /etc/nginx/conf.d/default.conf
 COPY --from=site /src/dist/itpea-landing /usr/share/nginx/html
 COPY itpea-container/data /usr/share/nginx/data
 EXPOSE 80
