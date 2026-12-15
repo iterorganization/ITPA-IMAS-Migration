@@ -96,6 +96,46 @@
   }
 }
 
-/* Home page entry points: whole card clickable look, title link in the primary colour */
-.md-typeset .start > ul > li > p:first-child a { font-size: 1.05em; }
-.md-typeset .start > ul > li:hover { border-color: var(--md-primary-fg-color); }
+/* Home page tools: one row of equal buttons (a column on narrow screens), each with its name and
+   what it opens. */
+.md-typeset .tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1.2em 0 2em;
+}
+
+.md-typeset .tools .tool {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 0.7em 1em;
+  border: 0.1rem solid var(--md-primary-fg-color);
+  border-radius: 0.2rem;
+  color: var(--md-primary-fg-color);
+  text-decoration: none;
+  transition: background-color 125ms, color 125ms, box-shadow 125ms;
+}
+
+.md-typeset .tools .tool strong { font-size: 1.05em; }
+.md-typeset .tools .tool span { font-size: 0.8em; color: var(--md-default-fg-color--light); }
+
+.md-typeset .tools .tool--primary {
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+.md-typeset .tools .tool--primary span { color: var(--md-primary-bg-color--light, rgba(255, 255, 255, 0.75)); }
+
+.md-typeset .tools .tool:hover,
+.md-typeset .tools .tool:focus-visible {
+  background: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-bg-color);
+  box-shadow: var(--md-shadow-z2);
+}
+.md-typeset .tools .tool:hover span,
+.md-typeset .tools .tool:focus-visible span { color: var(--md-accent-bg-color); }
+
+@media (max-width: 45em) {
+  .md-typeset .tools { grid-template-columns: 1fr; }
+}

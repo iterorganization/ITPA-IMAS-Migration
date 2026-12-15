@@ -3,6 +3,21 @@
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
+<nav class="tools" aria-label="Tools">
+  <a class="tool tool--primary" href="/explore/">
+    <strong>Data Explorer</strong>
+    <span>Plot, filter and compare every time slice of the four databases</span>
+  </a>
+  <a class="tool" href="/dashboard/">
+    <strong>SimDB Dashboard</strong>
+    <span>Search for a pulse and open its full SimDB entry</span>
+  </a>
+  <a class="tool" href="/scenarios/api/">
+    <strong>SimDB API</strong>
+    <span>The same entries for programs (REST API)</span>
+  </a>
+</nav>
+
 ## Databases
 
 <div class="grid cards" markdown>
@@ -60,26 +75,5 @@ IMAS `summary` IDS, one SimDB entry per pulse.
 
     [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2) |
     [Parquet table](/data/p_lh_metal.parquet)
-
-</div>
-
-## Tools
-
-These open the data in a separate application.
-
-<div class="grid cards start" markdown>
-
--   **[Data Explorer](explore/index.md)**
-
-    Plot, filter and compare every time slice of the four databases on one page, with links to
-    each pulse.
-
--   **[SimDB Dashboard](/dashboard/)**
-
-    Search for a pulse by machine, pulse number or metadata, and open its full SimDB entry.
-
--   **[SimDB API](/scenarios/api/)**
-
-    The same entries for programs: the REST API used by the SimDB client and the notebooks.
 
 </div>
