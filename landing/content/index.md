@@ -1,22 +1,13 @@
 # ITPEA Databases in IMAS
 
+<nav class="tools" aria-label="Tools">
+  <a class="tool tool--primary" href="/explore/" title="Plot, filter and compare every time slice of the four databases">Data Explorer</a>
+  <a class="tool" href="/dashboard/" title="Search for a pulse and open its full SimDB entry">SimDB Dashboard</a>
+  <a class="tool" href="/scenarios/api/" title="The same entries for programs: the REST API used by the SimDB client and the notebooks">SimDB API</a>
+</nav>
+
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
-
-<nav class="tools" aria-label="Tools">
-  <a class="tool tool--primary" href="/explore/">
-    <strong>Data Explorer</strong>
-    <span>Plot, filter and compare every time slice of the four databases</span>
-  </a>
-  <a class="tool" href="/dashboard/">
-    <strong>SimDB Dashboard</strong>
-    <span>Search for a pulse and open its full SimDB entry</span>
-  </a>
-  <a class="tool" href="/scenarios/api/">
-    <strong>SimDB API</strong>
-    <span>The same entries for programs (REST API)</span>
-  </a>
-</nav>
 
 ## Databases
 
