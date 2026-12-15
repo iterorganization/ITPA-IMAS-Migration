@@ -1,0 +1,8 @@
+# Build context is the repository root: send only what the itpea-container image needs.
+*
+!landing/requirements.txt
+!landing/zensical.toml
+!landing/content/
+!landing/overrides/
+!itpea-container/nginx.conf
+!itpea-container/data/
