@@ -1,10 +1,11 @@
-"""Copy the openly licensed part of a Parquet lake into itpea-container/data/ for the itpea-container image.
+"""Copy the tables of a Parquet lake into itpea-container/data/ for the itpea-container image.
 
-Only the dataset tables passed with --datasets (default: the CC BY 4.0 databases) are copied;
-explorer.json, dictionary.json and _manifest.json are filtered to them, so nothing of the other
-databases ends up in the image. Uses only the Python standard library.
+The dataset tables passed with --datasets are copied (default `all`: the four databases; `open`: only the
+CC BY 4.0 ones); explorer.json, dictionary.json and _manifest.json are filtered to them, so nothing of the
+other databases ends up in the image. _manifest.json lists the included databases without an open licence
+under "restricted": such data must not be published. Uses only the Python standard library.
 
-    python3 itpea-container/prepare_data.py --lake <lake directory> [--out itpea-container/data] [--datasets tau_e_hmode p_lh_metal]
+    python3 itpea-container/prepare_data.py --lake <lake directory> [--out itpea-container/data] [--datasets all|open|<names>]
 """
 
 import argparse
@@ -13,7 +14,9 @@ import pathlib
 import shutil
 import sys
 
-OPEN_DATASETS = ["tau_e_hmode", "p_lh_metal"]  # CC BY 4.0; p_lh and tau_e_lmode have no open licence yet
+OPEN_DATASETS = ["tau_e_hmode", "p_lh_metal"]  # CC BY 4.0
+RESTRICTED_DATASETS = ["p_lh", "tau_e_lmode"]  # no open licence yet: not for public images
+ALL_DATASETS = OPEN_DATASETS + RESTRICTED_DATASETS
 
 
 def _load(path: pathlib.Path):
@@ -44,6 +47,7 @@ def filter_manifest(doc: dict, keep: set) -> dict:
     fields = ("synced", "rows", "pulses_in_lake")
     return {
         "container": True,
+        "restricted": sorted(ds for ds in keep if ds in RESTRICTED_DATASETS),
         "datasets": {
             ds: {k: v[k] for k in fields if k in v} for ds, v in doc.get("datasets", {}).items() if ds in keep
         },
@@ -54,9 +58,17 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--lake", required=True, type=pathlib.Path, help="lake directory (e.g. the server's)")
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path(__file__).parent / "data")
-    parser.add_argument("--datasets", nargs="+", default=OPEN_DATASETS)
+    parser.add_argument("--datasets", nargs="+", default=["all"], help="all (default), open, or dataset names")
     args = parser.parse_args(argv)
-    keep = set(args.datasets)
+    names = {"all": ALL_DATASETS, "open": OPEN_DATASETS}
+    keep = {ds for name in args.datasets for ds in names.get(name, [name])}
+    unknown = keep - set(ALL_DATASETS)
+    if unknown:
+        parser.error(f"unknown datasets: {sorted(unknown)}")
+    restricted = sorted(keep & set(RESTRICTED_DATASETS))
+    if restricted:
+        print(f"note: {', '.join(restricted)} have no open licence: this data and an image built from it must not "
+              "be published (public release, public registry)", file=sys.stderr)
 
     if args.out.exists():
         shutil.rmtree(args.out)
@@ -82,8 +94,7 @@ def main(argv=None) -> int:
     # Nothing of the other databases may remain in the files the image serves.
     for path in args.out.glob("*.json"):
         text = path.read_text()
-        leaked = [ds for ds in ("p_lh", "tau_e_lmode", "tau_e_hmode", "p_lh_metal")
-                  if ds not in keep and f'"{ds}"' in text]
+        leaked = [ds for ds in ALL_DATASETS if ds not in keep and f'"{ds}"' in text]
         if leaked:
             print(f"error: {path.name} still mentions {leaked}", file=sys.stderr)
             return 1

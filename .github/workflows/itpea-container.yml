@@ -1,0 +1,133 @@
+name: itpea-container
+
+# Builds the itpea-container image (landing site, Data Explorer, Parquet tables of the CC BY databases) and checks
+# it. Data: the file itpea-container-data.tar.gz of the GitHub release named by the repository variable
+# ITPEA_CONTAINER_DATA_TAG (or the data_tag input); without it, synthetic sample data, and nothing is published.
+# The image is published to ghcr.io on pushes to develop and on itpea-container-v* tags, with real data only.
+
+on:
+  push:
+    branches: [develop]
+    tags: [itpea-container-v*]   # path filters are not evaluated for tag pushes: a tag always builds
+    paths:
+      - landing/content/**
+      - landing/overrides/**
+      - landing/zensical.toml
+      - landing/requirements.txt
+      - itpea-container/**
+      - .github/workflows/itpea-container.yml
+  pull_request:
+    paths:
+      - landing/content/**
+      - landing/overrides/**
+      - landing/zensical.toml
+      - landing/requirements.txt
+      - itpea-container/**
+      - .github/workflows/itpea-container.yml
+  workflow_dispatch:
+    inputs:
+      data_tag:
+        description: Release tag holding itpea-container-data.tar.gz (default the variable ITPEA_CONTAINER_DATA_TAG)
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: itpea-container-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DATA_TAG: ${{ inputs.data_tag || vars.ITPEA_CONTAINER_DATA_TAG }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/itpea-container
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get the data
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p itpea-container/data
+          if [ -n "$DATA_TAG" ] && gh release download "$DATA_TAG" --pattern itpea-container-data.tar.gz --dir "$RUNNER_TEMP"; then
+            tar -xzf "$RUNNER_TEMP/itpea-container-data.tar.gz" -C itpea-container/data
+            echo "real=true" >> "$GITHUB_OUTPUT"
+            echo "Data from release $DATA_TAG" >> "$GITHUB_STEP_SUMMARY"
+          else
+            python3 -m pip install --quiet pyarrow
+            python3 itpea-container/sample_data.py --out itpea-container/data
+            echo "real=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No data release (ITPEA_CONTAINER_DATA_TAG): built and checked with sample data, not published"
+            echo "Sample data only: the image is checked but not published" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls -la itpea-container/data
+
+      # p_lh and tau_e_lmode have no open licence: an image containing them is built and checked, never published.
+      - name: Licence check
+        id: licence
+        run: |
+          restricted=$(python3 -c "import json; print(' '.join(json.load(open('itpea-container/data/_manifest.json')).get('restricted', [])))")
+          if [ -n "$restricted" ]; then
+            echo "publishable=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The data contains databases without an open licence ($restricted): the image is not published"
+            echo "Not published: contains $restricted (no open licence)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publishable=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: itpea-container/Dockerfile
+          load: true
+          tags: itpea-container:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check the image
+        run: |
+          docker run -d --rm --name itpea-container -p 127.0.0.1:8080:80 itpea-container:test
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
+          sh itpea-container/check.sh http://127.0.0.1:8080
+          docker stop itpea-container
+
+      - name: Image tags
+        id: meta
+        if: steps.data.outputs.real == 'true' && steps.licence.outputs.publishable == 'true' && github.event_name != 'pull_request'
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=branch
+            type=match,pattern=itpea-container-v(.*),group=1
+            type=sha
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
+          labels: |
+            org.opencontainers.image.title=itpea-container
+            itpea.data-release=${{ env.DATA_TAG }}
+
+      - name: Log in to ghcr.io
+        if: steps.meta.outcome == 'success'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish the image
+        if: steps.meta.outcome == 'success'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: itpea-container/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha

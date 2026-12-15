@@ -35,3 +35,4 @@ notebooks/figs/
 
 # itpea-container image data, prepared from a lake (itpea-container/prepare_data.py)
 itpea-container/data/
+itpea-container/itpea-container-data.tar.gz
