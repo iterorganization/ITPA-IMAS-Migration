@@ -126,3 +126,31 @@
   border-color: var(--md-accent-fg-color);
   color: var(--md-accent-bg-color);
 }
+
+/* Home page databases: one database per row, its details side by side:
+   name and description | licence and reference | links. */
+.md-typeset .grid.cards.databases > ul { grid-template-columns: 1fr; }
+
+.md-typeset .grid.cards.databases > ul > li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) auto;
+  column-gap: 1.5rem;
+  align-items: start;
+}
+
+.md-typeset .grid.cards.databases > ul > li > p { margin: 0.15em 0; }
+.md-typeset .grid.cards.databases > ul > li > p:nth-child(1) { grid-column: 1; grid-row: 1; }
+.md-typeset .grid.cards.databases > ul > li > p:nth-child(2) { grid-column: 1; grid-row: 2; }
+.md-typeset .grid.cards.databases > ul > li > p:nth-child(3) { grid-column: 2; grid-row: 1; }
+.md-typeset .grid.cards.databases > ul > li > p:nth-child(4) { grid-column: 2; grid-row: 2; }
+.md-typeset .grid.cards.databases > ul > li > p:nth-child(5) {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  text-align: right;
+}
+
+@media (max-width: 60em) {
+  .md-typeset .grid.cards.databases > ul > li { display: block; }
+  .md-typeset .grid.cards.databases > ul > li > p:nth-child(5) { text-align: left; }
+}

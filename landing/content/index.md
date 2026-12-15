@@ -11,7 +11,7 @@ IMAS `summary` IDS, one SimDB entry per pulse.
 
 ## Databases
 
-<div class="grid cards" markdown>
+<div class="grid cards databases" markdown>
 
 - **ITPA Global H-mode Confinement Database**
 
