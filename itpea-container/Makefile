@@ -9,7 +9,8 @@
 #   make stop                   stop it
 #
 # Full stack (compose.yml: + SimDB dashboard, SimDB API with a snapshot of the production SimDB, MCP server):
-#   sudo make snapshot          copy the production SimDB (database dump + files) into snapshot/
+#   sudo make snapshot          dump the production SimDB database into snapshot/ (SNAPSHOT_FILES=yes: also copy
+#                               its HDF5 files, for a portable stack; otherwise the VM's upload folder is mounted)
 #   sudo make stack-build       build the stack's images (needs data/ and snapshot/)
 #   sudo make stack-up          start it on http://localhost:$(PORT)/ (first start restores the database: minutes)
 #   make stack-check            test it (site, data, dashboard, API, MCP; writes refused)
@@ -28,7 +29,12 @@ URL := http://127.0.0.1:$(PORT)
 # Production SimDB (for make snapshot): its PostgreSQL container and its upload folder on this host.
 SIMDB_PG ?= simdb-systemd-postgres
 SIMDB_UPLOAD_DIR ?= /opt/simdb-server/upload_folder
-COMPOSE := docker compose -f compose.yml
+SNAPSHOT_FILES ?= no
+# Owner of the upload folder: the SimDB container runs as this user, so it can read the mounted files.
+export SIMDB_APP_UID ?= $(shell stat -c %u $(SIMDB_UPLOAD_DIR) 2>/dev/null || echo 1000)
+export SIMDB_APP_GID ?= $(shell stat -c %g $(SIMDB_UPLOAD_DIR) 2>/dev/null || echo 1000)
+# Without copied files, the SimDB container mounts the upload folder read-only (compose.vm.yml).
+COMPOSE = docker compose -f compose.yml $(if $(wildcard snapshot/files/*),,-f compose.vm.yml)
 STACK_IMAGES := itpea-container-web:local itpea-container-simdb-db:local itpea-container-simdb:local \
 	itpea-container-mcp:local redis:8.10.3-alpine3.23 $${DASHBOARD_IMAGE:-simdb-dashboard:service}
 
@@ -66,8 +72,14 @@ snapshot:
 	install -d -m 0700 snapshot snapshot/files
 	docker exec -i $(SIMDB_PG) pg_dump --username=simdb --dbname=simdb --no-owner --no-privileges \
 		| gzip --best > snapshot/simdb.sql.gz.tmp && mv snapshot/simdb.sql.gz.tmp snapshot/simdb.sql.gz
-	cp -a $(SIMDB_UPLOAD_DIR)/. snapshot/files/
-	@du -sh snapshot/simdb.sql.gz snapshot/files
+	@du -sh snapshot/simdb.sql.gz
+	@du -sh $(SIMDB_UPLOAD_DIR) | sed 's/^/upload folder (HDF5 files): /'
+	@if [ "$(SNAPSHOT_FILES)" = yes ]; then \
+		echo "copying the files (needs that much free space, three times over during the build)"; \
+		cp -a $(SIMDB_UPLOAD_DIR)/. snapshot/files/; \
+	else \
+		echo "files not copied: on this VM the stack mounts the upload folder read-only (compose.vm.yml)"; \
+	fi
 
 stack-build:
 	@test -f data/explorer.json || { echo "data/ is empty: make data LAKE=<lake dir>"; exit 1; }

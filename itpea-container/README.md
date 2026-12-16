@@ -94,7 +94,7 @@ On the server VM (it has the production SimDB, the dashboard and itpea-mcp image
 ```bash
 cd ~/ITPA-IMAS-Migration/itpea-container
 make data LAKE=/srv/itpa-lake                       # Parquet tables (all four databases)
-sudo make snapshot                                  # production SimDB: database dump + files → snapshot/
+sudo make snapshot                                  # production SimDB database dump → snapshot/ (files: mounted)
 sudo docker ps --filter name=simdb-systemd-web --format '{{.Image}}'   # the production SimDB image
 sudo make stack-build SIMDB_IMAGE=<that image>      # same SimDB version as production
 sudo make stack-up PORT=8080                        # first start restores the database (minutes)
@@ -102,7 +102,10 @@ make stack-check PORT=8080                          # 200 for site/data/dashboar
 sudo make stack-down
 ```
 
-`sudo make stack-save` writes all the stack's images to `itpea-container-stack.tar.gz`; on another computer:
+On the VM the SimDB container reads the production upload folder directly, read-only (`compose.vm.yml`), so no
+copy of the HDF5 files is needed. A portable stack needs them inside the image: `sudo make snapshot
+SNAPSHOT_FILES=yes` copies them, and the build needs about three times their size free; do that on a machine with
+enough disk, not on the server. `sudo make stack-save` writes all the stack's images to `itpea-container-stack.tar.gz`; on another computer:
 `docker load -i itpea-container-stack.tar.gz` and `docker compose -f compose.yml up -d` (with this folder's
 `compose.yml`), then open http://localhost:8080/.
 

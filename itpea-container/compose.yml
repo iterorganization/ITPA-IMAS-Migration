@@ -33,7 +33,9 @@ services:
       context: ..
       dockerfile: itpea-container/simdb/Dockerfile.db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U simdb -d simdb"]
+      # over TCP: during the first start the dump is restored by a temporary server that listens only on the
+      # local socket, so this succeeds only once the restore is finished and the real server is up
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U simdb -d simdb"]
       interval: 3s
       timeout: 5s
       retries: 60
@@ -67,6 +69,8 @@ services:
       args:
         SIMDB_IMAGE: ${SIMDB_IMAGE:-ghcr.io/iterorganization/simdb-server:latest}
     environment:
+      APP_UID: ${SIMDB_APP_UID:-1000}   # owner of the files (the VM's upload folder when mounted)
+      APP_GID: ${SIMDB_APP_GID:-1000}
       IMAS_LOCAL_HOSTS: localhost
       GUNICORN_BIND: 0.0.0.0:5000
       GUNICORN_WORKERS: "2"
