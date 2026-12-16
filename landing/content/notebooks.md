@@ -24,8 +24,7 @@ from the codespace.
 **Costs and data.** A codespace runs on GitHub's cloud and uses the free monthly allowance of your own
 GitHub account (120 hours of compute for a free account), unless your organisation pays for it. Stop
 the codespace when you are done (it also stops by itself after a while). The data you load is copied
-into it: keep the licences of the databases in mind (see
-[Parquet tables](tables.md#licences-and-citation)).
+into it (see [Parquet tables](tables.md#licences-and-citation) for licences and citation).
 
 ## Run them on your own computer (VS Code)
 

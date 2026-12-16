@@ -29,8 +29,6 @@ for ds in $ALL; do
         expect 404 GET "/data/$ds.parquet"
     fi
 done
-restricted=$(printf '%s' "$manifest" | sed -n 's/.*"restricted":\[\([^]]*\)\].*/\1/p' | tr -d '"')
-[ -n "$restricted" ] && echo "note: contains databases without an open licence ($restricted): do not publish"
 
 if [ "$STACK" = 1 ]; then
     expect 200 GET /dashboard/

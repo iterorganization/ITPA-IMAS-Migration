@@ -4,16 +4,12 @@ One container with the landing site, the Data Explorer and the Parquet tables of
 Read-only, no login: start it and open the browser.
 
 The single image has no SimDB dashboard, SimDB API or MCP server (their links answer "not in this container");
-the full stack below adds them.
-
-**Licences.** `tau_e_hmode` and `p_lh_metal` are CC BY 4.0. `p_lh` and `tau_e_lmode` have no open licence yet:
-an image with them (the default, `DATASETS=all`) is for local and internal use only and must not be
-published. To build a publishable image, prepare the data with `DATASETS=open` (CC BY databases only).
+the full stack below adds them. All four databases are CC BY 4.0.
 
 ## Files
 
 ```
-prepare_data.py          copies the tables of a lake into data/ (all four, or `open`: the CC BY ones) and
+prepare_data.py          copies the tables of a lake into data/ (all four, or the ones named) and
                          filters explorer.json, dictionary.json and _manifest.json to them (standard library only)
 Dockerfile               stage 1 builds the site (Zensical), stage 2 serves it with nginx
 Dockerfile.dockerignore  sends only landing/ sources, nginx.conf and data/ to the build
@@ -29,7 +25,7 @@ data/                    prepared data (not in git)
 Needs Docker and a lake directory (the server's is `/srv/itpa-lake`). From the repository root:
 
 ```bash
-make -C itpea-container data LAKE=/srv/itpa-lake   # all four databases into itpea-container/data/ (DATASETS=open: CC BY only)
+make -C itpea-container data LAKE=/srv/itpa-lake   # all four databases into itpea-container/data/ (DATASETS=<names>: some)
 make -C itpea-container image                      # docker build (add sudo if your Docker needs it)
 make -C itpea-container run                        # http://localhost:8080/
 make -C itpea-container check                      # status of the main URLs (200 expected, 404 for what is not included)
@@ -59,20 +55,15 @@ the image is checked but not published.
 To publish the image with real data (`ghcr.io/<owner>/itpea-container`, tags `develop`, `latest`, `sha-…`, and
 `1.0` for a tag `itpea-container-v1.0`):
 
-1. Prepare the data where the lake is, **CC BY databases only**, and pack it:
-   `make -C itpea-container data LAKE=/srv/itpa-lake DATASETS=open && make -C itpea-container data-archive`
+1. Prepare the data where the lake is and pack it:
+   `make -C itpea-container data LAKE=/srv/itpa-lake && make -C itpea-container data-archive`
 2. Create a GitHub release (e.g. tag `itpea-container-data-2026-12-15`) and attach
-   `itpea-container/itpea-container-data.tar.gz` to it. Anyone who can read the repository can download it:
-   the data owners must agree, as for the image itself.
+   `itpea-container/itpea-container-data.tar.gz` to it. Anyone who can read the repository can download it.
 3. Set the repository variable `ITPEA_CONTAINER_DATA_TAG` to that tag (Settings → Secrets and variables →
    Actions → Variables), or give it as `data_tag` when running the workflow by hand (Actions → Run workflow).
 
 The first published image is private: make the package public in its settings on GitHub if it should be
 pulled without logging in. Each image records the data release it contains (label `itpea.data-release`).
-
-The workflow never publishes an image whose data contains `p_lh` or `tau_e_lmode` (listed as `restricted`
-in `_manifest.json`): it builds and checks it, then stops with a warning. The repository is public, so do
-not attach data with those two databases to a release either.
 
 ## Full stack: everything (compose.yml)
 
@@ -109,6 +100,5 @@ enough disk, not on the server. `sudo make stack-save` writes all the stack's im
 `docker load -i itpea-container-stack.tar.gz` and `docker compose -f compose.yml up -d` (with this folder's
 `compose.yml`), then open http://localhost:8080/.
 
-The snapshot holds every entry of the production SimDB, including `p_lh` and `tau_e_lmode`: the stack and its
-saved images are for internal use only. Personal data (watchers' e-mail addresses, uploaders' names) is removed
-when the database is restored; `snapshot/` itself still contains it and stays on the server (mode 0700).
+The snapshot holds every entry of the production SimDB. Personal data (watchers' e-mail addresses, uploaders'
+names) is removed when the database is restored; `snapshot/` itself still contains it and stays on the server (mode 0700).

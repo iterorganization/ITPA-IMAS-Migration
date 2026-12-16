@@ -26,10 +26,8 @@ The server's instructions (the same guide) are sent to the client when it connec
 ## Data access
 
 - Read-only: agents cannot change the data; queries are limited in time and in the number of rows returned.
-- Licences (`ITPEA_MCP_RAW_ROWS`): with `cc-by` (default) individual rows (`query`, `get_pulse`) are only returned
-  for the CC BY datasets (`tau_e_hmode`, `p_lh_metal`); `p_lh` and `tau_e_lmode` (no open licence yet) are
-  available through `summarize` only. `all` lifts the restriction. Anything a tool returns is sent to the AI
-  provider of the client, so set this with the data owners.
+- All four databases are CC BY 4.0: every tool works on all of them. Anything a tool returns is sent to the AI
+  provider of the client.
 
 ## Install and use
 

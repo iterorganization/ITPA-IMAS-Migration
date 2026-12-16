@@ -35,9 +35,7 @@ paper subsets), the column dictionary of each database, and a prompt to reproduc
 
 - **Read-only.** The assistant cannot change the data; queries are limited in time and in the number
   of rows they return.
-- **Licences.** Individual rows (`query`, `get_pulse`) are returned only for the CC BY 4.0 databases
-  (`tau_e_hmode`, `p_lh_metal`). `p_lh` and `tau_e_lmode` have no open licence yet and are available
-  through statistics (`summarize`) only.
+- **Licences.** All four databases are CC BY 4.0; every tool works on all of them.
 - **Where answers go.** Everything a tool returns is sent to the AI model your assistant uses.
 - **Freshness.** Answers come from the nightly tables; the sync time is part of every result.
 

@@ -93,6 +93,5 @@ shows the sync time of each table; results computed from the tables should quote
 
 ## Licences and citation
 
-`tau_e_hmode` and `p_lh_metal` are published under CC BY 4.0. `p_lh` and `tau_e_lmode` have no open
-licence yet (publication pending): use them only within the ITPA collaboration. In all cases, cite the
-reference paper of the database (see [Databases](index.md#databases)).
+All four databases are published under CC BY 4.0. Cite the reference paper of the database (see
+[Databases](index.md#databases)).

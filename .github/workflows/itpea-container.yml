@@ -1,6 +1,6 @@
 name: itpea-container
 
-# Builds the itpea-container image (landing site, Data Explorer, Parquet tables of the CC BY databases) and checks
+# Builds the itpea-container image (landing site, Data Explorer, Parquet tables) and checks
 # it. Data: the file itpea-container-data.tar.gz of the GitHub release named by the repository variable
 # ITPEA_CONTAINER_DATA_TAG (or the data_tag input); without it, synthetic sample data, and nothing is published.
 # The image is published to ghcr.io on pushes to develop and on itpea-container-v* tags, with real data only.
@@ -66,19 +66,6 @@ jobs:
           fi
           ls -la itpea-container/data
 
-      # p_lh and tau_e_lmode have no open licence: an image containing them is built and checked, never published.
-      - name: Licence check
-        id: licence
-        run: |
-          restricted=$(python3 -c "import json; print(' '.join(json.load(open('itpea-container/data/_manifest.json')).get('restricted', [])))")
-          if [ -n "$restricted" ]; then
-            echo "publishable=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::The data contains databases without an open licence ($restricted): the image is not published"
-            echo "Not published: contains $restricted (no open licence)" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "publishable=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: docker/setup-buildx-action@v4
 
       - name: Build the image
@@ -100,7 +87,7 @@ jobs:
 
       - name: Image tags
         id: meta
-        if: steps.data.outputs.real == 'true' && steps.licence.outputs.publishable == 'true' && github.event_name != 'pull_request'
+        if: steps.data.outputs.real == 'true' && github.event_name != 'pull_request'
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}

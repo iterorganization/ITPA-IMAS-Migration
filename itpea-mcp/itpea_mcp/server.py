@@ -4,8 +4,6 @@ Runs on the server VM next to the lake (lake/): reads /srv/itpa-lake (mounted at
 streamable HTTP at /mcp. Configuration (environment):
 
     ITPEA_LAKE          lake directory                       (default /lake)
-    ITPEA_MCP_RAW_ROWS  cc-by | all: datasets whose individual rows may be returned (query, get_pulse); summaries
-                        are always available                 (default cc-by)
     ITPEA_PUBLIC_URL    base of links in results             (default https://itpea-db.iter.org)
     ITPEA_MCP_HOST/PORT listen address                       (default 0.0.0.0:8095)
     ITPEA_MCP_ALLOWED_HOSTS  accepted host names, comma-separated
@@ -43,11 +41,10 @@ How to work with it:
    Say which subset you used.
 6. Report provenance: datasets, subset, filters, number of time slices and the sync time from the results.
 7. Fits or statistics you compute are statistical results on this data, not validated scaling laws.
-Licences: tau_e_hmode and p_lh_metal are CC BY 4.0. p_lh and tau_e_lmode have no open licence yet: unless the
-server allows it, only aggregates (summarize) are available for them, not individual rows.
+Licence: all four databases are CC BY 4.0; cite the reference paper of each database used.
 """
 
-LAKE = Lake(pathlib.Path(os.environ.get("ITPEA_LAKE", "/lake")), os.environ.get("ITPEA_MCP_RAW_ROWS", "cc-by"))
+LAKE = Lake(pathlib.Path(os.environ.get("ITPEA_LAKE", "/lake")))
 PUBLIC_URL = os.environ.get("ITPEA_PUBLIC_URL", "https://itpea-db.iter.org").rstrip("/")
 
 server = MCPServer(
@@ -112,7 +109,7 @@ def summarize(
     subset: Subset = "paper",
 ) -> dict[str, Any]:
     """Count, min, quartiles, median, max and mean of numeric columns, per group (default: per machine and
-    dataset). Works for every dataset, licensed or not. subset: "paper" = the time slices each database's reference
+    dataset). Works for every dataset. subset: "paper" = the time slices each database's reference
     paper used (default), "other" = the rest, "all". filters: {"machine": "JET"}, {"machine": ["JET", "AUG"]},
     {"global_quantities.ip.value": {"min": 2e6}} (SI units, signed values). Column names from describe_columns."""
     lake = _lake()

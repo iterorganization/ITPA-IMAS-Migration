@@ -5,7 +5,6 @@ services:
     container_name: itpea-mcp
     user: "65534:65534" # nobody: the lake is world-readable, nothing else is needed
     environment:
-      ITPEA_MCP_RAW_ROWS: ${ITPEA_MCP_RAW_ROWS:-cc-by}
       ITPEA_PUBLIC_URL: ${ITPEA_PUBLIC_URL:-https://itpea-db.iter.org}
       ITPEA_MCP_AUTH: ${ITPEA_MCP_AUTH:-login}
     volumes:

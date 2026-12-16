@@ -66,7 +66,7 @@ def lake_dir(tmp_path_factory) -> pathlib.Path:
     pq.write_table(
         _table(
             "p_lh",
-            "none (publication form pending)",
+            "CC BY 4.0",
             "unmapped.SELEC2007",
             [
                 ("JET", 10, 0, 3.0e6, 3.0, 1),
@@ -122,7 +122,7 @@ def lake_dir(tmp_path_factory) -> pathlib.Path:
 
 @pytest.fixture
 def lake(lake_dir) -> Lake:
-    lk = Lake(lake_dir, "cc-by")
+    lk = Lake(lake_dir)
     lk.refresh()
     return lk
 
@@ -132,7 +132,6 @@ def test_datasets(lake):
     assert d["p_lh_metal"]["time_slices"] == 5 and d["p_lh_metal"]["pulses"] == 4
     assert d["p_lh_metal"]["paper_subset"] == {"flag": "SELEC2024 = 1", "time_slices": 4}
     assert d["p_lh_metal"]["machines"] == {"JET": 3, "AUG": 2}
-    assert d["p_lh_metal"]["raw_rows_available"] and not d["p_lh"]["raw_rows_available"]
     assert d["p_lh_metal"]["synced"] == {"p_lh_metal": "2026-12-11T03:00:00"}
 
 
@@ -175,7 +174,6 @@ def test_summarize_matches_pandas(lake, lake_dir):
         "INSTALL httpfs",
         "ATTACH '/tmp/x.db'",
         "SET enable_external_access = true",
-        "SELECT count(*) FROM p_lh",  # no open licence: not in the query database
     ],
 )
 def test_query_sandbox_refuses(lake, sql):
@@ -189,24 +187,20 @@ def test_query(lake):
     )
     assert r["columns"] == ["machine", "n"] and r["rows"] == [["AUG", 2], ["JET", 2]] and not r["truncated"]
     r = lake.query("SELECT dataset, count(*) FROM slices GROUP BY dataset", 10)
-    assert r["rows"] == [["p_lh_metal", 5]]  # the restricted dataset is not in `slices`
+    assert sorted(r["rows"]) == [["p_lh", 2], ["p_lh_metal", 5]]
     r = lake.query("SELECT * FROM p_lh_metal", 2)
     assert r["returned"] == 2 and r["truncated"]
 
 
-def test_raw_rows_all(lake_dir):
-    lk = Lake(lake_dir, "all")
-    lk.refresh()
-    assert lk.query("SELECT count(*) FROM p_lh", 1)["rows"] == [[2]]
-    assert "slices" in lk.pulse("p_lh/JET/10", None)
+def test_all_datasets_queryable(lake):
+    assert lake.query("SELECT count(*) FROM p_lh", 1)["rows"] == [[2]]
+    assert "slices" in lake.pulse("p_lh/JET/10", None)
 
 
 def test_pulse(lake):
     r = lake.pulse("p_lh_metal/JET/1", [IP])
     assert [s["slice"] for s in r["slices"]] == [0, 1] and r["dashboard"].startswith("/dashboard/uuid/")
     assert r["units"] == {IP: "A"}
-    restricted = lake.pulse("p_lh/JET/10", None)
-    assert "slices" not in restricted and "not enabled" in restricted["note"]
     with pytest.raises(LakeError):
         lake.pulse("p_lh_metal/JET/999", None)
 
@@ -263,7 +257,7 @@ def test_mcp_round_trip(lake_dir, monkeypatch):
 
     from itpea_mcp import server as srv
 
-    lk = Lake(lake_dir, "cc-by")
+    lk = Lake(lake_dir)
     monkeypatch.setattr(srv, "LAKE", lk)
 
     async def run():
@@ -305,7 +299,7 @@ def http_url(lake_dir):
     from itpea_mcp import server as srv
     from itpea_mcp.auth import Auth
 
-    srv.LAKE = Lake(lake_dir, "cc-by")
+    srv.LAKE = Lake(lake_dir)
     port = _free_port()
     server = uvicorn.Server(uvicorn.Config(srv.http_app(Auth({})), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)

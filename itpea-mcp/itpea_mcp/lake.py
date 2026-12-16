@@ -49,7 +49,7 @@ QUERY_TIMEOUT_S = 15.0
 
 
 class LakeError(ValueError):
-    """A request the lake cannot answer (unknown dataset/column, refused SQL, licence restriction)."""
+    """A request the lake cannot answer (unknown dataset/column, refused SQL)."""
 
 
 def qident(name: str) -> str:
@@ -58,17 +58,11 @@ def qident(name: str) -> str:
 
 
 class Lake:
-    def __init__(self, root: pathlib.Path, raw_rows: str = "cc-by") -> None:
-        """`raw_rows`: "cc-by" = individual rows (query, get_pulse) only from datasets with a CC licence;
-        "all" = from every dataset. Aggregates (summarize) are always available."""
+    def __init__(self, root: pathlib.Path) -> None:
         self.root = pathlib.Path(root)
-        if raw_rows not in ("cc-by", "all"):
-            raise ValueError("raw_rows must be 'cc-by' or 'all'")
-        self.raw_rows = raw_rows
         self._lock = threading.RLock()
         self._stamp: Optional[tuple] = None
-        self.con: Any = None  # every dataset: aggregates, pulse look-ups
-        self.con_rows: Any = None  # only datasets whose rows may be returned: agent SQL (query)
+        self.con: Any = None  # every dataset table and the view `slices`
         self.info: dict[str, dict] = {}
         self.dictionary: dict[str, list[dict]] = {}
         self.manifest: dict = {}
@@ -94,22 +88,19 @@ class Lake:
                 lic = con.execute(f"SELECT any_value(license) FROM {ds}").fetchone()[0] if "license" in cols else None
                 rows, pulses = con.execute(f"SELECT count(*), count(DISTINCT simdb_uuid) FROM {ds}").fetchone()
                 info[ds] = {"columns": cols, "license": lic or "unknown", "rows": rows, "pulses": pulses}
-            allowed = [ds for ds in present if self.raw_allowed(ds, info)]
-            con_rows = self._database(allowed, slices=True)
             dict_path = self.root / "dictionary.json"
             dictionary = json.loads(dict_path.read_text())["datasets"] if dict_path.exists() else {}
             man_path = self.root / "_manifest.json"
             manifest = json.loads(man_path.read_text()) if man_path.exists() else {}
-            old = (self.con, self.con_rows)
-            self.con, self.con_rows = con, con_rows
+            old = self.con
+            self.con = con
             self.info, self.manifest, self._stamp = info, manifest, stamp
             self.dictionary = {ds: v.get("columns", []) for ds, v in dictionary.items()}
             self._dd_version = {ds: v.get("dd_version") for ds, v in dictionary.items()}
-            for c in old:
-                if c is not None:
-                    c.close()
+            if old is not None:
+                old.close()
 
-    def _database(self, datasets: list[str], slices: bool = False) -> Any:
+    def _database(self, datasets: list[str]) -> Any:
         """In-memory DuckDB with the dataset tables; then no external access (files, network, extensions) and a
         locked configuration, so SQL run on it can only read these tables."""
         con = duckdb.connect(":memory:")
@@ -117,15 +108,11 @@ class Lake:
         con.execute("SET memory_limit = '2GB'")
         for ds in datasets:
             con.execute(f"CREATE TABLE {ds} AS SELECT * FROM read_parquet(?)", [str(self.root / f"{ds}.parquet")])
-        if slices and datasets:  # all time slices of these datasets, columns aligned by name
+        if datasets:  # all time slices of these datasets, columns aligned by name
             con.execute("CREATE VIEW slices AS " + " UNION ALL BY NAME ".join(f"SELECT * FROM {ds}" for ds in datasets))
         con.execute("SET enable_external_access = false")
         con.execute("SET lock_configuration = true")
         return con
-
-    def raw_allowed(self, ds: str, info: Optional[dict] = None) -> bool:
-        lic = str((info or self.info).get(ds, {}).get("license", ""))
-        return self.raw_rows == "all" or lic.upper().startswith("CC")
 
     # ------------------------------------------------------------------ helpers
 
@@ -179,10 +166,10 @@ class Lake:
                 params.append(cond)
         return " AND ".join(parts) or "TRUE", params
 
-    def _run(self, sql: str, params: Optional[list] = None, con: Any = None) -> tuple[list[str], list[tuple]]:
+    def _run(self, sql: str, params: Optional[list] = None) -> tuple[list[str], list[tuple]]:
         """Execute with a time limit (the query is interrupted after QUERY_TIMEOUT_S)."""
         with self._lock:
-            con = con or self.con
+            con = self.con
             timer = threading.Timer(QUERY_TIMEOUT_S, con.interrupt)
             timer.start()
             try:
@@ -214,7 +201,6 @@ class Lake:
                 "paper_subset": {"flag": f"{col.removeprefix('unmapped.')} = {value}", "time_slices": n_subset},
                 "machines": dict(machines),
                 "columns": len(inf["columns"]),
-                "raw_rows_available": self.raw_allowed(ds),
                 **{k: v for k, v in self.provenance([ds]).items() if k != "datasets"},
                 "table_url": f"/data/{ds}.parquet",
             })
@@ -299,19 +285,14 @@ class Lake:
     def query(self, sql: str, max_rows: int) -> dict:
         """Read-only SQL: exactly one SELECT (or WITH ... SELECT) statement over the dataset tables and `slices`."""
         try:
-            statements = self.con_rows.extract_statements(sql)
+            statements = self.con.extract_statements(sql)
         except duckdb.Error as err:
             raise LakeError(f"SQL error: {err}") from None
         if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
             raise LakeError("only a single SELECT statement is allowed")
         limit = max(1, min(int(max_rows), MAX_ROWS))
         try:
-            names, rows = self._run(f"SELECT * FROM ({sql.rstrip().rstrip(';')}) q LIMIT {limit + 1}", con=self.con_rows)
-        except duckdb.CatalogException as err:
-            blocked = [ds for ds in self.info if not self.raw_allowed(ds)]
-            hint = (f" Row-level access to {', '.join(blocked)} is not enabled (no open licence yet); use summarize for "
-                    "aggregates." if blocked else "")
-            raise LakeError(f"SQL error: {err}.{hint}") from None
+            names, rows = self._run(f"SELECT * FROM ({sql.rstrip().rstrip(';')}) q LIMIT {limit + 1}")
         except duckdb.Error as err:
             raise LakeError(f"SQL error: {err}") from None
         truncated = len(rows) > limit
@@ -338,9 +319,6 @@ class Lake:
                 "dashboard": f"/dashboard/uuid/{uuid[0]}",
                 "simdb_api": f"/scenarios/api/v1.3/simulation/{uuid[0]}",
             }
-            if not self.raw_allowed(ds):
-                result["note"] = f"row-level values of {ds} are not enabled (licence: {self.info[ds]['license']}); open the dashboard link"
-                return result
             cols = columns or [c for c in DEFAULT_PULSE_COLUMNS if c in self.info[ds]["columns"]]
             self._check_columns([ds], cols)
             names, rows = self._run(

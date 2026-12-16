@@ -1,6 +1,6 @@
 # itpea-container image (landing site, Data Explorer, Parquet tables; no login).
 #
-#   make data LAKE=<lake dir>   copy the lake's tables into data/: all four, or DATASETS=open for the CC BY ones
+#   make data LAKE=<lake dir>   copy the lake's tables into data/ (all four databases, or DATASETS=<names>)
 #   make data-archive           pack data/ as itpea-container-data.tar.gz (to attach to a GitHub release, for CI)
 #   make sample                 synthetic data in data/ instead (testing only; needs pyarrow)
 #   make image                  build the image
@@ -20,7 +20,7 @@
 SHELL := /bin/sh
 
 LAKE ?= /srv/itpa-lake
-DATASETS ?= all          # all four; `open` for only the CC BY ones (to publish)
+DATASETS ?= all          # all four, or dataset names
 IMAGE ?= itpea-container:local
 NAME ?= itpea-container
 PORT ?= 8080
