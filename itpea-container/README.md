@@ -4,7 +4,7 @@ One container with the landing site, the Data Explorer and the Parquet tables of
 Read-only, no login: start it and open the browser.
 
 The single image has no SimDB dashboard, SimDB API or MCP server (their links answer "not in this container");
-the full stack below adds them. All four databases are CC BY 4.0.
+the full stack below adds them. All four databases are open (CC BY).
 
 ## Files
 

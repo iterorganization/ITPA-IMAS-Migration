@@ -35,7 +35,7 @@ paper subsets), the column dictionary of each database, and a prompt to reproduc
 
 - **Read-only.** The assistant cannot change the data; queries are limited in time and in the number
   of rows they return.
-- **Licences.** All four databases are CC BY 4.0; every tool works on all of them.
+- **Licences.** All four databases are open (CC BY); every tool works on all of them.
 - **Where answers go.** Everything a tool returns is sent to the AI model your assistant uses.
 - **Freshness.** Answers come from the nightly tables; the sync time is part of every result.
 

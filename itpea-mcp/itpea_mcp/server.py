@@ -41,7 +41,7 @@ How to work with it:
    Say which subset you used.
 6. Report provenance: datasets, subset, filters, number of time slices and the sync time from the results.
 7. Fits or statistics you compute are statistical results on this data, not validated scaling laws.
-Licence: all four databases are CC BY 4.0; cite the reference paper of each database used.
+Licence: all four databases are open (CC BY); cite the reference paper of each database used.
 """
 
 LAKE = Lake(pathlib.Path(os.environ.get("ITPEA_LAKE", "/lake")))

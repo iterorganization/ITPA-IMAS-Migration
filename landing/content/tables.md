@@ -93,5 +93,5 @@ shows the sync time of each table; results computed from the tables should quote
 
 ## Licences and citation
 
-All four databases are published under CC BY 4.0. Cite the reference paper of the database (see
+All four databases are published under a CC BY licence. Cite the reference paper of the database (see
 [Databases](index.md#databases)).

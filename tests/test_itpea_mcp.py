@@ -66,7 +66,7 @@ def lake_dir(tmp_path_factory) -> pathlib.Path:
     pq.write_table(
         _table(
             "p_lh",
-            "CC BY 4.0",
+            "CC BY",
             "unmapped.SELEC2007",
             [
                 ("JET", 10, 0, 3.0e6, 3.0, 1),

@@ -41,9 +41,9 @@ Each crosswalk is named after its dataset alias, which is also the SimDB `datase
 | Alias (`-e`)  | Database | Source data | License |
 | ------------- | -------- | ----------- | ------- |
 | `p_lh_metal`  | Metal-Wall L-H Threshold Database (ITPA TC-26), Delabie et al. 2026 | Supplementary material (csv + pdf) of `DOI: 10.1088/1741-4326/ae39f2` at `iopscience.iop.org` | CC BY 4.0 |
-| `p_lh`        | International Global Threshold Database (IGDBTH), Martin et al. 2008 | Not online: `IGDBTH4v7_2007Aug27.csv` + `IGDBTH4v7_db_description_2021.pdf` | CC BY 4.0 |
+| `p_lh`        | International Global Threshold Database (IGDBTH), Martin et al. 2008 | Not online: `IGDBTH4v7_2007Aug27.csv` + `IGDBTH4v7_db_description_2021.pdf` | CC BY |
 | `tau_e_hmode` | ITPA Global H-mode Confinement Database (DB5.2.3), Verdoolaege et al. 2021 | OSTI dataset `DOI: 10.11578/1814950` (not linked from the paper): `HDB5V2.3.xlsx` + `DB4v5_variables.pdf` + `HDB5v2.3_variable_definitions.doc` | CC BY 4.0 |
-| `tau_e_lmode` | ITER L-mode Confinement Database (LDB3.2), Kaye et al. 1997 | Not online: `ITERLDB3.2.csv`; variables described in the paper's appendices | CC BY 4.0 |
+| `tau_e_lmode` | ITER L-mode Confinement Database (LDB3.2), Kaye et al. 1997 | Not online: `ITERLDB3.2.csv`; variables described in the paper's appendices | CC BY |
 
 Once you have this, you can run the migration script. As an example:
 

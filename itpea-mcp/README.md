@@ -26,7 +26,7 @@ The server's instructions (the same guide) are sent to the client when it connec
 ## Data access
 
 - Read-only: agents cannot change the data; queries are limited in time and in the number of rows returned.
-- All four databases are CC BY 4.0: every tool works on all of them. Anything a tool returns is sent to the AI
+- All four databases are open (CC BY): every tool works on all of them. Anything a tool returns is sent to the AI
   provider of the client.
 
 ## Install and use
