@@ -1,124 +1,19 @@
 # ITPEA Databases in IMAS
 
+<nav class="tools" aria-label="Tools">
+  <a class="tool tool--primary" href="/explore/" title="Plot, filter and compare every time slice of the four databases">Data Explorer</a>
+  <a class="tool" href="/dashboard/" title="Search for a pulse and open its full SimDB entry">SimDB Dashboard</a>
+  <a class="tool" href="/scenarios/api/" title="The same entries for programs: the REST API used by the SimDB client and the notebooks">SimDB API</a>
+</nav>
+
 Multi-machine ITPA databases, migrated from their original CSV tables into the
 IMAS `summary` IDS, one SimDB entry per pulse.
 
-[Data Explorer](/explore/){ .md-button .md-button--primary }
-[Pulse Catalogue](https://itpea-db.iter.org/dashboard/){ .md-button }
-[SimDB API](https://itpea-db.iter.org/scenarios/api/){ .md-button }
-[Migration Guide](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md){ .md-button }
-{ .actions }
-
-- **Data Explorer**: plot, filter and compare every time slice of the four databases on one page.
-- **Pulse Catalogue**: search for a pulse and open its full SimDB entry (the SimDB dashboard).
-- **SimDB API**: the same entries from Python or the command line (see [below](#access-from-python-or-the-command-line)).
-- **Migration Guide**: how each CSV column was mapped to IMAS (crosswalks, units, transforms).
-
-## How the data gets here
-
-<div class="grid cards pipeline" markdown>
-
-1. **Source CSV**
-
-    The published database table, one row per time slice.
-
-2. **Crosswalk**
-
-    A per-database workbook mapping each column to an IMAS path, with unit
-    transforms, no-data markers and duplicate resolution.
-
-3. **IMAS `summary` IDS**
-
-    Each pulse is written as an IMAS `summary` IDS, following the Data
-    Dictionary paths in the crosswalk.
-
-4. **SimDB**
-
-    One entry per pulse, searchable by machine, pulse and metadata.
-
-5. **Parquet tables**
-
-    One table per database, one row per time slice, refreshed daily from SimDB
-    for fast analysis.
-
-</div>
-
 ## Databases
 
-<div class="grid cards" markdown>
-
-- **Global H-mode Confinement Database**
-
-    DB5.2.3. The updated ITPA global H-mode confinement database.
-
-    Licence: CC BY 4.0
-    { .card-meta }
-
-    G. Verdoolaege *et al.*, Nucl. Fusion 61 076006 (2021).
-    { .card-meta }
-
-    [Paper](https://doi.org/10.1088/1741-4326/abdb91) |
-    [Variable definitions](https://osf.io/drwcq/)
-
-- **L-mode Confinement Database**
-
-    LDB3.2. The ITER L-mode confinement database.
-
-    Licence: none yet (publication pending)
-    { .card-meta }
-
-    S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303.
-    { .card-meta }
-
-    [Paper](https://doi.org/10.1088/0029-5515/37/9/I10)
-
-- **Global L-H Threshold Database**
-
-    IGDBTH v4.7 (June 2021). The ITPA international L-H power threshold database.
-
-    Licence: none yet (publication pending)
-    { .card-meta }
-
-    Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008).
-    { .card-meta }
-
-    [Paper](https://doi.org/10.1088/1742-6596/123/1/012033)
-
-- **TC-26 Metal-Wall L-H Threshold**
-
-    2026 publication dataset. Multi-device database for the L-H threshold power
-    scaling in metal-wall tokamaks.
-
-    Licence: CC BY 4.0
-    { .card-meta }
-
-    E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026).
-    { .card-meta }
-
-    [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2)
-
-</div>
-
-## Access from Python or the command line
-
-Register this server as a SimDB remote once, then list or query entries:
-
-```sh
-simdb remote config new itpa https://itpea-db.iter.org/scenarios/api \
-    --firewall F5 --username <your ITER login>
-simdb remote itpa list
-```
-
-The analysis notebooks in the [ITPA-IMAS-Migration repository](https://github.com/iterorganization/ITPA-IMAS-Migration)
-read their data from this server through the same API.
-
-## Parquet tables for analysis { #tables }
-
-The ITPEA service publishes [Parquet tables for analysis](https://itpea-db.iter.org/#tables),
-with one row per time slice.
-
-## More
-
-- [Crosswalk format and migration script reference](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md)
-- [Data logbook: known issues in the source tables](https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration_data_logbook.md)
-- [SimDB](https://github.com/iterorganization/SimDB) and the [SimDB dashboard](https://github.com/iterorganization/SimDB-Dashboard)
+| Database | Licence | Reference | Links |
+|---|---|---|---|
+| **ITPA Global H-mode Confinement Database**<br>`tau_e_hmode` · DB5.2.3 (HDB5V2.3) | CC BY 4.0 | G. Verdoolaege *et al.*, Nucl. Fusion 61 076006 (2021) | [Paper](https://doi.org/10.1088/1741-4326/abdb91) · [Data and definitions](https://doi.org/10.11578/1814950) · [Parquet](/data/tau_e_hmode.parquet) |
+| **ITER L-mode Confinement Database**<br>`tau_e_lmode` · LDB3.2 | CC BY | S. M. Kaye *et al.*, Nucl. Fusion 37 (1997) 1303 | [Paper](https://doi.org/10.1088/0029-5515/37/9/I10) · [Parquet](/data/tau_e_lmode.parquet) |
+| **International Global L-H Threshold Database**<br>`p_lh` · IGDBTH v4.7 (June 2021) | CC BY | Y. R. Martin *et al.*, J. Phys.: Conf. Ser. 123 012033 (2008) | [Paper](https://doi.org/10.1088/1742-6596/123/1/012033) · [Parquet](/data/p_lh.parquet) |
+| **Metal-Wall L-H Threshold Database (ITPA TC-26)**<br>`p_lh_metal` · 2026 publication dataset | CC BY 4.0 | E. Delabie *et al.*, Nucl. Fusion 66 036016 (2026) | [Paper and data](https://doi.org/10.1088/1741-4326/ae39f2) · [Parquet](/data/p_lh_metal.parquet) |

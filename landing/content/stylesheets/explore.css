@@ -1,0 +1,221 @@
+/* Data Explorer workspace (content/explore/, template overrides/explorer.html). Colours and fonts are the
+   theme's (Material variables, light/dark). Below the theme's header, the workspace fills the window:
+   toolbar 40px | workspace | status bar 28px; no page-level scrolling. Every rule is scoped to .ex-app or
+   ex-* classes, so this file does not change the other pages. */
+
+/* the page is a column: the theme's header, then the workspace filling the rest of the window */
+body:has(.ex-app) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+/* the theme's page frame around the workspace: full width, no top margin, stretched to the bottom */
+body:has(.ex-app) .md-container,
+body:has(.ex-app) .md-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+body:has(.ex-app) .md-main__inner { flex: 1 1 auto; min-height: 0; height: auto; max-width: none; margin: 0; padding: 0; }
+/* the explorer page has no site navigation drawer */
+body:has(.ex-app) .md-header label[for="__drawer"] { display: none; }
+/* `hidden` must win over the display rules below (filter lists, ranges bar, menus). */
+.ex-app [hidden] { display: none !important; }
+.ex-app {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr) 28px;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color);
+  background: var(--md-default-bg-color);
+  --ex-border: var(--md-default-fg-color--lightest);
+  --ex-muted: var(--md-default-fg-color--light);
+  --ex-panel-bar: 34px;
+  --ex-row-h: 24px;
+}
+
+/* ---- toolbar ---- */
+.ex-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.6rem;
+  border-bottom: 0.05rem solid var(--ex-border);
+}
+.ex-toolbar__left, .ex-toolbar__right { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.ex-toolbar__right { justify-content: flex-end; }
+.ex-count { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-count small, .ex-count--small { font-weight: 400; color: var(--ex-muted); }
+
+.ex-modes { display: inline-flex; background: var(--md-default-fg-color--lightest); border-radius: 0.4rem; padding: 0.1rem; }
+.ex-modes button {
+  border: none; background: none; padding: 0.2rem 0.7rem; border-radius: 0.35rem; cursor: pointer;
+  font: inherit; color: var(--ex-muted);
+}
+.ex-modes button[aria-checked="true"] { background: var(--md-default-bg-color); color: var(--md-default-fg-color); font-weight: 700; box-shadow: var(--md-shadow-z1, 0 1px 2px rgba(0,0,0,.2)); }
+
+/* ---- controls ---- */
+.ex-app select, .ex-app input[type="search"], .ex-app input[type="number"] {
+  font: inherit; color: inherit; background: var(--md-default-bg-color);
+  border: 0.05rem solid var(--ex-border); border-radius: 0.2rem; padding: 0.1rem 0.25rem; min-width: 0;
+}
+.ex-btn {
+  font: inherit; color: inherit; background: var(--md-default-bg-color); cursor: pointer; white-space: nowrap;
+  border: 0.05rem solid var(--ex-border); border-radius: 0.3rem; padding: 0.15rem 0.5rem;
+}
+.ex-btn:hover:not(:disabled), .ex-icon:hover { border-color: var(--md-primary-fg-color); color: var(--md-primary-fg-color); }
+.ex-btn:disabled { opacity: 0.45; cursor: default; }
+.ex-btn--flat { border-color: transparent; background: none; }
+.ex-btn[aria-pressed="false"] { opacity: 0.6; }
+.ex-icon { font: inherit; background: none; border: 0.05rem solid transparent; border-radius: 0.2rem; cursor: pointer; color: var(--ex-muted); padding: 0 0.25rem; line-height: 1.4; }
+.ex-link { border: none; background: none; color: var(--md-typeset-a-color); cursor: pointer; font: inherit; font-weight: 400; padding: 0 0.15rem; }
+.ex-hint { margin: 0.3rem 0 0; color: var(--ex-muted); line-height: 1.35; }
+.ex-spacer { flex: 1; }
+
+.ex-segmented { display: inline-flex; border: 0.05rem solid var(--md-primary-fg-color); border-radius: 0.3rem; overflow: hidden; }
+.ex-segmented label { padding: 0.15rem 0.5rem; cursor: pointer; white-space: nowrap; }
+.ex-segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.ex-segmented label:has(input:checked) { background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); }
+.ex-segmented label:has(input:focus-visible) { outline: 2px solid var(--md-accent-fg-color); outline-offset: -2px; }
+.ex-segmented--stack { display: flex; flex-direction: column; }
+.ex-segmented--small label { padding: 0.05rem 0.4rem; }
+
+/* ---- workspace ---- */
+.ex-work { display: flex; min-height: 0; min-width: 0; }
+.ex-side {
+  flex: 0 0 auto; overflow-y: auto; overflow-x: hidden; padding: 0.5rem 0.7rem 1rem; min-width: 0;
+  background: var(--md-default-bg-color);
+}
+.ex-side--left { width: var(--ex-left-w, 260px); }
+.ex-side--right { width: var(--ex-right-w, 400px); }
+.ex-side[hidden], .ex-side[hidden] + .ex-resizer--v { display: none; }
+.ex-side__title { font-size: 0.75rem; margin: 0.2rem 0 0.5rem; }
+.ex-section { padding: 0.4rem 0; border-top: 0.05rem solid var(--ex-border); }
+.ex-section h3 { margin: 0 0 0.3rem; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ex-muted); }
+.ex-section h3 .ex-link { text-transform: none; letter-spacing: 0; font-size: 0.6rem; }
+.ex-info { cursor: help; text-transform: none; color: var(--md-primary-fg-color); font-weight: 400; margin-left: 0.15rem; }
+.ex-info:focus-visible { outline: 2px solid var(--md-accent-fg-color); border-radius: 50%; }
+.ex-section input[type="search"] { width: 100%; box-sizing: border-box; }
+.ex-checklist label { display: flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0; cursor: pointer; }
+.ex-checklist small { margin-left: auto; color: var(--ex-muted); font-variant-numeric: tabular-nums; }
+.ex-checklist--scroll { max-height: 11rem; overflow-y: auto; margin-top: 0.3rem; padding-right: 0.2rem; }
+/* Filters sidebar: the machine list takes the free height, so Time slices sits at the bottom; on short
+   screens the list keeps a minimum height and the sidebar scrolls. */
+.ex-side--left { display: flex; flex-direction: column; }
+.ex-side--left > * { flex-shrink: 0; }
+.ex-section--machines { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 10rem; }
+.ex-section--machines .ex-checklist--scroll { flex: 1 1 0; max-height: none; min-height: 6rem; }
+.ex-checklist .ex-dim { opacity: 0.45; }
+
+.ex-resizer { flex: 0 0 auto; background: var(--ex-border); position: relative; z-index: 3; }
+.ex-resizer--v { width: 4px; cursor: col-resize; }
+.ex-resizer--h { height: 8px; cursor: row-resize; display: flex; align-items: center; justify-content: center; color: var(--ex-muted); line-height: 0; }
+.ex-resizer:hover, .ex-resizer:focus-visible, .ex-resizer.ex-dragging { background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); outline: none; }
+body.ex-resizing { user-select: none; }
+body.ex-resizing .ex-plot { pointer-events: none; }
+
+.ex-center { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ex-panel { display: flex; flex-direction: column; min-height: var(--ex-panel-bar); min-width: 0; overflow: hidden; }
+.ex-panel__bar {
+  display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+  min-height: var(--ex-panel-bar); padding: 0 0.5rem; border-bottom: 0.05rem solid var(--ex-border); white-space: nowrap;
+}
+.ex-panel__bar.ex-ranges { flex-wrap: wrap; padding: 0.2rem 0.5rem; }
+/* Each bar: a shrinkable main group and a tools group that never shrinks, so Download CSV and the panel controls
+   stay visible on narrow screens (1366 px). */
+.ex-panel__bar:not(.ex-ranges) { overflow: hidden; }
+.ex-bar__main { display: flex; align-items: center; gap: 0.4rem; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.ex-bar__main > * { min-width: 0; }
+.ex-bar__tools { display: flex; align-items: center; gap: 0.3rem; flex: 0 0 auto; }
+.ex-axis { min-width: 0; }
+.ex-axis--preset { font-weight: 700; padding-right: 0.4rem; border-right: 0.05rem solid var(--ex-border); }
+.ex-axis--preset select { font-weight: 400; }
+.ex-axis select { flex: 0 1 auto; min-width: 4rem; }
+.ex-count--small { overflow: hidden; text-overflow: ellipsis; }
+.ex-ranges input { width: 5rem; }
+.ex-panel__ctl { display: inline-flex; gap: 0.1rem; }
+.ex-axis { display: inline-flex; align-items: center; gap: 0.25rem; }
+.ex-axis select { max-width: 13rem; }
+.ex-check { display: inline-flex; align-items: center; gap: 0.15rem; color: var(--ex-muted); }
+
+/* viewing modes: split (default) 65/35, plot (table collapsed to its bar), table (plot collapsed to its bar) */
+.ex-panel--plot { flex: 0 0 var(--ex-split, 65%); }
+.ex-panel--table { flex: 1 1 0; }
+.ex-plot { flex: 1 1 auto; min-height: 0; }
+.ex-center[data-mode="plot"] .ex-panel--plot { flex: 1 1 auto; }
+.ex-center[data-mode="plot"] .ex-panel--table { flex: 0 0 var(--ex-panel-bar); }
+.ex-center[data-mode="table"] .ex-panel--plot { flex: 0 0 var(--ex-panel-bar); }
+.ex-center[data-mode="table"] .ex-panel--plot .ex-plot,
+.ex-center[data-mode="table"] .ex-panel--plot .ex-ranges,
+.ex-center[data-mode="plot"] .ex-panel--table .ex-grid { display: none; }
+.ex-center:not([data-mode="split"]) .ex-resizer--h { cursor: default; pointer-events: none; }
+
+/* ---- data table (virtual rows, sticky header, frozen columns) ---- */
+.ex-grid { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; font-variant-numeric: tabular-nums; outline: none; }
+/* No scroll anchoring: the browser must not shift scrollTop when rows above the viewport are swapped,
+   otherwise every swap triggers another scroll event and the table keeps scrolling by itself. */
+.ex-grid, .ex-grid * { overflow-anchor: none; }
+.ex-grid__inner { position: relative; }
+.ex-grow { display: flex; height: var(--ex-row-h); align-items: stretch; }
+.ex-grow--head { position: sticky; top: 0; z-index: 4; height: 34px; background: var(--md-default-bg-color); font-weight: 700; }
+.ex-cell {
+  flex: 0 0 auto; box-sizing: border-box; padding: 0 0.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: flex; align-items: center; border-bottom: 0.05rem solid var(--ex-border); background: var(--md-default-bg-color);
+}
+.ex-cell--num { justify-content: flex-end; font-family: var(--md-code-font); }
+.ex-cell--frozen { position: sticky; z-index: 2; }
+.ex-cell--frozen-last { box-shadow: 1px 0 0 var(--ex-border), 3px 0 4px -2px rgba(0,0,0,.15); }
+.ex-grow--head .ex-cell { position: relative; cursor: pointer; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.15; border-bottom-width: 0.1rem; }
+.ex-grow--head .ex-cell--num { align-items: flex-end; }
+.ex-grow--head .ex-cell--frozen { z-index: 5; }
+.ex-grow--head .ex-cell small { font-weight: 400; color: var(--ex-muted); }
+.ex-sort { color: var(--md-primary-fg-color); }
+.ex-col-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 6; }
+.ex-col-resize:hover { background: var(--md-primary-fg-color); opacity: 0.4; }
+.ex-grow--body { cursor: pointer; }
+.ex-grow--body:hover .ex-cell { background: color-mix(in srgb, var(--md-primary-fg-color) 6%, var(--md-default-bg-color)); }
+.ex-grow--marked .ex-cell { background: color-mix(in srgb, var(--md-accent-fg-color) 14%, var(--md-default-bg-color)); }
+.ex-grow--current .ex-cell { background: color-mix(in srgb, var(--md-primary-fg-color) 18%, var(--md-default-bg-color)); }
+.ex-grow--current .ex-cell:first-child { box-shadow: inset 3px 0 0 var(--md-primary-fg-color); }
+.ex-missing { color: var(--ex-muted); font-style: italic; font-family: var(--md-text-font); }
+.ex-empty { padding: 1rem; color: var(--ex-muted); }
+
+/* columns menu */
+.ex-menu-wrap { position: relative; }
+.ex-menu {
+  position: fixed; z-index: 20; max-height: 60vh; overflow-y: auto; min-width: 15rem; padding: 0.4rem 0.6rem;
+  background: var(--md-default-bg-color); border: 0.05rem solid var(--ex-border); border-radius: 0.3rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,.18);
+}
+.ex-menu label { display: flex; gap: 0.35rem; align-items: center; padding: 0.1rem 0; white-space: nowrap; }
+.ex-menu small { color: var(--ex-muted); }
+.ex-menu .ex-menu__actions { display: flex; gap: 0.4rem; border-bottom: 0.05rem solid var(--ex-border); padding-bottom: 0.3rem; margin-bottom: 0.3rem; }
+
+/* ---- details sidebar ---- */
+.ex-details__alias { font-size: 0.75rem; font-weight: 700; word-break: break-all; margin: 0.2rem 0 0.5rem; }
+/* label | value on one line: the value column fits its content and never wraps; long labels are cut with
+   an ellipsis (full name and unit in the tooltip). */
+.ex-details dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; margin: 0 0 0.6rem; align-items: baseline; }
+.ex-details dt { color: var(--ex-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ex-details dd { margin: 0; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-details dd.ex-num { font-family: var(--md-code-font); }
+.ex-details h4 { margin: 0.7rem 0 0.3rem; font-size: 0.6rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ex-muted); }
+.ex-details__buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; margin: 0 0 0.7rem; }
+.ex-details__buttons .ex-primary { grid-column: 1 / -1; }
+.ex-details__buttons a, .ex-details__buttons button {
+  display: block; padding: 0.3rem 0.5rem; border-radius: 0.3rem; text-align: center; text-decoration: none; font: inherit; cursor: pointer;
+  border: 0.05rem solid var(--md-primary-fg-color); color: var(--md-primary-fg-color); background: none;
+}
+.ex-details__buttons .ex-primary { background: var(--md-primary-fg-color); color: var(--md-primary-bg-color); }
+
+/* ---- status bar ---- */
+.ex-status {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 0.6rem;
+  border-top: 0.05rem solid var(--ex-border); color: var(--ex-muted); white-space: nowrap; overflow: hidden; font-size: 0.6rem;
+}
+.ex-status span { overflow: hidden; text-overflow: ellipsis; }
+
+/* smaller screens (e.g. 1366x768): narrower side bars by default, compact toolbar */
+@media (max-width: 1400px) {
+  .ex-side--left { width: var(--ex-left-w, 220px); }
+  .ex-side--right { width: var(--ex-right-w, 320px); }
+  .ex-toolbar #ex-reset { display: none; }
+  .ex-wide-only { display: none; }
+  .ex-axis select { max-width: 9rem; }
+  #ex-clear-marked { display: none; }
+}

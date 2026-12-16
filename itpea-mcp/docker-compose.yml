@@ -1,0 +1,31 @@
+# itpea-mcp: MCP server over the Parquet lake (see README.md). Run by itpea-mcp.service.
+services:
+  mcp:
+    image: ${ITPEA_MCP_IMAGE:-itpea-mcp:local}
+    container_name: itpea-mcp
+    user: "65534:65534" # nobody: the lake is world-readable, nothing else is needed
+    environment:
+      ITPEA_PUBLIC_URL: ${ITPEA_PUBLIC_URL:-https://itpea-db.iter.org}
+      ITPEA_MCP_AUTH: ${ITPEA_MCP_AUTH:-login}
+    volumes:
+      - ${LAKE_DIR:-/srv/itpa-lake}:/lake:ro
+    ports:
+      # localhost only (make check); clients come through the landing page
+      - "127.0.0.1:${ITPEA_MCP_PORT:-8095}:8095"
+    networks: [landing]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cpus: ${ITPEA_MCP_CPUS:-2}
+    mem_limit: ${ITPEA_MCP_MEM_LIMIT:-4g}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8095), 3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+networks:
+  landing:
+    external: true
+    name: itpea-landing

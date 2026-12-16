@@ -59,9 +59,11 @@ above instead.
   dataset (typos, duplicate rows, unit mismatches). Update it when you find a
   new one.
 - `notebooks/` analyse migrated data from a SimDB server (`SIMDB_REMOTE` in each
-  setup cell) through its REST API. `notebooks/_simdb_common.py` is their shared
-  helper. It downloads and caches the HDF5 files of multi-slice pulses in
-  `~/.cache/itpa_simdb/`.
+  setup cell). They read its Parquet lake (`db = sc.get_lake(...)`: one table per
+  dataset, built daily on the VM by `notebooks/export_lake.py`, see `lake/`);
+  `sc.get_db(...)` queries SimDB's REST API directly instead and downloads and
+  caches the HDF5 files of multi-slice pulses in `~/.cache/itpa_simdb/`.
+  `notebooks/_simdb_common.py` is their shared helper.
 - All three scripts find the repo root by walking up to `resources/` or
   `pyproject.toml`. That is why they need the editable install.
 

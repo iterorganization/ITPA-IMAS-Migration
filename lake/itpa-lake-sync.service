@@ -1,0 +1,18 @@
+# One incremental sync of the ITPA Parquet lake from SimDB (started daily by itpa-lake-sync.timer).
+# Installed by `sudo make -C lake install`. Run now: sudo systemctl start itpa-lake-sync
+
+[Unit]
+Description=ITPA Parquet lake sync from SimDB
+Documentation=https://github.com/iterorganization/ITPA-IMAS-Migration/tree/develop/lake
+Requires=docker.service
+After=docker.service simdb-server.service itpea-landing.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/itpa-lake
+EnvironmentFile=/etc/itpa-lake/itpa-lake.env
+ExecStart=/usr/bin/docker compose run --rm -T exporter
+TimeoutStartSec=3h
+
+StandardOutput=journal
+StandardError=journal

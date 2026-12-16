@@ -1,0 +1,6 @@
+# Override for the server VM: the SimDB container reads the production upload folder directly, read-only,
+# instead of copies inside the image (no extra disk space). Used by `make stack-*` when snapshot/files is absent.
+services:
+  simdb:
+    volumes:
+      - ${SIMDB_UPLOAD_DIR:-/opt/simdb-server/upload_folder}:/data/simdb/simulations:ro

@@ -1,0 +1,13 @@
+# Daily incremental sync of the ITPA Parquet lake. Installed and enabled by `sudo make -C lake install`.
+
+[Unit]
+Description=Daily ITPA Parquet lake sync
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=30min
+Persistent=true
+Unit=itpa-lake-sync.service
+
+[Install]
+WantedBy=timers.target

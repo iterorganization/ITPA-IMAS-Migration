@@ -24,6 +24,9 @@
       "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
       "settings": {
         "python.defaultInterpreterPath": "/usr/local/bin/python",
+        // The image also has Debian's /usr/bin/python3 (no pip, none of the packages): keep it out of
+        // the notebook kernel list so notebooks run on /usr/local/bin/python, where post-create installs.
+        "jupyter.kernels.excludePythonEnvironments": ["/usr/bin/python3", "/bin/python3"],
         // Run each notebook from its own folder, so `import _simdb_common` and figs/ work as on a laptop.
         "jupyter.notebookFileRoot": "${fileDirname}"
       }

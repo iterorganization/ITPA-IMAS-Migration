@@ -1,0 +1,13 @@
+# syntax=docker/dockerfile:1
+# SimDB server of the itpea-container stack: the published SimDB image (same as production), the stack's
+# configuration and the snapshot's files (snapshot/files, the server's upload folder, from `make snapshot`).
+ARG SIMDB_IMAGE=ghcr.io/iterorganization/simdb-server:latest
+FROM ${SIMDB_IMAGE}
+COPY itpea-container/simdb/simdb.cfg /app/config/simdb.cfg
+COPY itpea-container/snapshot/files /data/simdb/simulations
+RUN set -eu; \
+    sed -i "s|^secret_key = .*|secret_key = $(head -c 32 /dev/urandom | base64 | tr -d '/+=')|" /app/config/simdb.cfg; \
+    sed -i "s|^admin_password = .*|admin_password = $(head -c 32 /dev/urandom | base64 | tr -d '/+=')|" /app/config/simdb.cfg; \
+    mkdir -p /data/simdb/partition /data/simdb/http; \
+    chmod -R a+rX /data/simdb /app/config; chmod a+rwx /data/simdb/http
+ENV SIMDB_SITE_CONFIG_PATH=/app/config/simdb.cfg

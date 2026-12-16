@@ -15,10 +15,12 @@ etcdir ?= /etc/$(NAME)
 unitdir ?= /etc/systemd/system
 tlsdir ?= $(etcdir)/tls
 TLS_CN ?= itpea-db.iter.org
+# Add the VM's address if needed: sudo make tls-selfsigned TLS_SAN=DNS:itpea-db.iter.org,IP:<vm-ip>
 TLS_SAN ?= DNS:itpea-db.iter.org
 
-# The page is built with Zensical: locally if `zensical` is installed, otherwise in a throwaway
-# Python container (no Python packages needed on the server).
+# The site (landing page, explorer and documentation pages) is built with Zensical from content/ and
+# overrides/ into dist/itpea-landing: locally if `zensical` is installed, otherwise in a throwaway Python
+# container, so the server needs no Python packages.
 sitedir := dist/itpea-landing
 BUILD_IMAGE ?= python:3.13-slim
 ZENSICAL_BUILD := zensical build --clean --strict --config-file zensical.toml
@@ -35,7 +37,7 @@ site:
 		docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)":/src -w /src $(BUILD_IMAGE) \
 			sh -c 'pip install -q --user --disable-pip-version-check -r requirements.txt && /tmp/.local/bin/$(ZENSICAL_BUILD)'; \
 	fi
-	@test -f $(sitedir)/index.html
+	@test -f $(sitedir)/index.html && test -f $(sitedir)/explore/index.html
 
 up: site
 	LANDING_SITE_DIR=./$(sitedir) docker compose up --detach

@@ -1,8 +1,13 @@
 """Shared SimDB data-access helpers for the notebooks."""
 
 import hashlib
+import json
 import logging
+import os
 import pathlib
+import re
+import urllib.parse
+import uuid as uuid_module
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
@@ -25,6 +30,10 @@ PAGE_SIZE = 2000
 # Parallel downloads in prefetch(). With 6 threads a first run averaged ~2.3 cores (TLS handshakes, one
 # per request, and checksums), so keep it low on a shared login node.
 DOWNLOAD_WORKERS = 3
+
+# Resolution of the figures the notebooks save (dpi). 300 is print quality and fits the memory of a laptop or a
+# codespace; much higher values (900+) of wide multi-panel figures can exhaust it. Override with FIG_DPI=900.
+FIG_DPI = int(os.environ.get("FIG_DPI", "300"))
 
 # HDF5 files of a pulse to download (RemoteDB(files=...)): None = all of them.
 SUMMARY_ONLY = ("master.h5", "summary.h5")  # enough when no temporary-IDS quantity is needed
@@ -103,8 +112,12 @@ class RemoteSimulation:
 class RemoteDB:
     """Connection to a SimDB server."""
 
-    def __init__(self, remote: Optional[str] = None, files: Optional[Sequence[str]] = None) -> None:
-        """`files`: names of the HDF5 files to download per pulse (e.g. SUMMARY_ONLY), None for all."""
+    def __init__(
+        self, remote: Optional[str] = None, files: Optional[Sequence[str]] = None, files_root: Optional[str] = None
+    ) -> None:
+        """`files`: names of the HDF5 files to download per pulse (e.g. SUMMARY_ONLY), None for all.
+        `files_root`: the server's upload folder, mounted read-only (default: $ITPA_SIMDB_FILES).
+        When set, HDF5 files are read there instead of being downloaded (the lake exporter on the VM)."""
         config = Config()
         config.load()
         self.remote = remote or config.default_remote
@@ -112,6 +125,8 @@ class RemoteDB:
         self.files = tuple(files) if files is not None else None
         self._keys: Optional[list[str]] = None
         self.cache = cache_root() / "".join(c if c.isalnum() or c in "-_." else "_" for c in self.remote)
+        files_root = files_root or os.environ.get("ITPA_SIMDB_FILES")
+        self.files_root = pathlib.Path(files_root) if files_root else None
 
     def metadata_keys(self) -> list[str]:
         """Every metadata key stored on the server (GET /metadata)."""
@@ -164,7 +179,10 @@ class RemoteDB:
 
         Same steps as SimDB's `RemoteAPI.pull_simulation` (file list from GET /file/<uuid>, bytes
         from GET /file/download/<uuid>/<index>, checksum check), without its per-file progress bars.
+        With `files_root` set, the files are read in place from the server's upload folder instead.
         """
+        if self.files_root is not None:
+            return self._local_files(sim)
         directory = self.cache / sim.uuid
         if self._is_cached(sim):
             return directory
@@ -200,6 +218,21 @@ class RemoteDB:
         _downloaded.add(sim.alias)
         return directory
 
+    def _local_files(self, sim: RemoteSimulation) -> pathlib.Path:
+        """The entry's IMAS HDF5 directory in the mounted upload folder.
+
+        SimDB copies an entry's files to <upload_folder>/<simulation uuid hex>/, keeping their layout
+        below the common root of the uploaded paths (workers/tasks.py, copy_files_task); the IMAS HDF5
+        entry is the directory holding master.h5.
+        """
+        base = self.files_root / uuid_module.UUID(sim.uuid).hex
+        found = sorted({p.parent for p in base.rglob("master.h5")}) if base.is_dir() else []
+        if len(found) != 1:
+            raise FileNotFoundError(
+                f"{sim.alias}: expected one IMAS HDF5 entry (master.h5) under {base}, found {len(found)}"
+            )
+        return found[0]
+
     def _pages(self, params: dict) -> Any:
         page = 1
         while True:
@@ -231,7 +264,7 @@ def report() -> None:
     """Print how many multi-slice pulses were read from HDF5, and how many of them were downloaded now."""
     print(
         f"{len(_from_hdf5)} multi-slice pulses read from their HDF5 files "
-        f"({len(_downloaded)} downloaded now, the rest from the cache)"
+        f"({len(_downloaded)} downloaded now, the rest from the local cache or the mounted upload folder)"
     )
 
 
@@ -288,13 +321,16 @@ def _temporary_variables(temp_ids: IDSStructure) -> dict:
     return result
 
 
-def get_db(remote: Optional[str] = None, files: Optional[Sequence[str]] = None) -> RemoteDB:
+def get_db(
+    remote: Optional[str] = None, files: Optional[Sequence[str]] = None, files_root: Optional[str] = None
+) -> RemoteDB:
     """Connect to the SimDB server named `remote` in your simdb configuration (else its default remote).
 
     `files`: HDF5 files to download per multi-slice pulse, e.g. SUMMARY_ONLY when the notebook reads no
     temporary-IDS quantity (one request less per pulse); None (default) downloads all of them.
+    `files_root`: read the HDF5 files from the server's mounted upload folder instead (see RemoteDB).
     """
-    return RemoteDB(remote, files)
+    return RemoteDB(remote, files, files_root)
 
 
 def prefetch(db: RemoteDB, sims: Iterable[RemoteSimulation], workers: int = DOWNLOAD_WORKERS) -> None:
@@ -313,6 +349,218 @@ def prefetch(db: RemoteDB, sims: Iterable[RemoteSimulation], workers: int = DOWN
             if i % 50 == 0 or i == len(todo):
                 print(f"\r  downloaded {i}/{len(todo)} pulses".ljust(80), end="", flush=True)
     print()
+
+
+def load_lake(dataset: str, remote: str = "itpa", lake: Optional[str] = None) -> Any:
+    """The dataset's Parquet table (one row per time slice) as a pandas DataFrame.
+
+    Read from the local lake directory `lake` (default: $ITPA_LAKE) if it holds the table, else
+    downloaded from the server's /data/ route (written by export_lake.py on the VM), logged in like
+    the `remote` SimDB remote (F5 cookie), and kept in ~/.cache/itpa_simdb/lake/<remote>/. The download
+    is repeated only when the server's copy changed (ETag). df.attrs holds the source and sync time.
+    """
+    import pandas as pd
+    import requests
+
+    lake = lake or os.environ.get("ITPA_LAKE")
+    if lake and (pathlib.Path(lake) / f"{dataset}.parquet").exists():
+        df = pd.read_parquet(pathlib.Path(lake) / f"{dataset}.parquet")
+        manifest = pathlib.Path(lake) / "_manifest.json"
+        synced = json.loads(manifest.read_text())["datasets"][dataset]["synced"] if manifest.exists() else None
+        df.attrs.update(source=str(pathlib.Path(lake) / f"{dataset}.parquet"), synced=synced)
+        return df
+
+    db = get_db(remote)
+    parsed = urllib.parse.urlparse(db.api._url)
+    base = f"{parsed.scheme}://{parsed.netloc}/data/"
+    cache = cache_root() / "lake" / db.cache.name
+    cache.mkdir(parents=True, exist_ok=True)
+    target, etag_file = cache / f"{dataset}.parquet", cache / f"{dataset}.etag"
+
+    def fetch(name: str, headers: dict) -> requests.Response:
+        headers = {"User-Agent": "it_script_basic", **headers}
+        r = requests.get(base + name, headers=headers, cookies=db.api._cookies, timeout=60)
+        if r.status_code not in (200, 304):
+            raise IOError(f"GET {base + name}: HTTP {r.status_code}")
+        return r
+
+    headers = {"If-None-Match": etag_file.read_text()} if target.exists() and etag_file.exists() else {}
+    r = fetch(f"{dataset}.parquet", headers)
+    if r.status_code == 200:
+        if not r.content.startswith(b"PAR1"):  # e.g. an F5 login page instead of the file
+            raise IOError(
+                f"GET {base}{dataset}.parquet did not return a Parquet file; log in again with "
+                f"`simdb remote {remote} version`"
+            )
+        tmp = target.with_suffix(".tmp")
+        tmp.write_bytes(r.content)
+        tmp.rename(target)
+        etag_file.write_text(r.headers.get("ETag", ""))
+    synced = fetch("_manifest.json", {}).json()["datasets"][dataset]["synced"]
+    df = pd.read_parquet(target)
+    df.attrs.update(source=base + f"{dataset}.parquet", synced=synced)
+    return df
+
+
+_LAKE_ID_COLUMNS = ("simdb_alias", "simdb_uuid", "slice")
+_AOS_PART = re.compile(r"(.+)\[(\d+)\]")
+
+
+class _LakeColumns:
+    """A lake table's rows sorted by (simdb_alias, slice), each column converted once to a NumPy array,
+    so a pulse's meta_dict() is built from array slices instead of per-pulse pandas operations."""
+
+    def __init__(self, df: Any) -> None:
+        from pandas.api.types import is_bool_dtype, is_numeric_dtype
+
+        df = df.sort_values(["simdb_alias", "slice"], kind="stable")
+        self.alias = df["simdb_alias"].to_numpy(dtype=object)
+        self.uuid = df["simdb_uuid"].to_numpy(dtype=object)
+        # (name, parsed key path, numeric?, string label candidate?, numeric 0-D?, values, null mask)
+        self.columns = []
+        for col in df.columns:
+            if col in _LAKE_ID_COLUMNS:
+                continue
+            series = df[col]
+            null = series.isna().to_numpy()
+            if is_numeric_dtype(series.dtype) or is_bool_dtype(series.dtype):
+                values, numeric = series.to_numpy(dtype=float, na_value=np.nan), True
+            else:
+                values, numeric = series.to_numpy(dtype=object), False
+            path = _parse_lake_key(col)
+            label = not numeric and "." not in col and "[" not in col
+            scalar = numeric and _is_scalar_key(path)
+            self.columns.append((col, path, numeric, label, scalar, values, null))
+
+    def pulses(self) -> list[tuple[str, str, int, int]]:
+        """(alias, uuid, start, end) of every pulse, by alias."""
+        if not len(self.alias):
+            return []
+        starts = np.flatnonzero(np.r_[True, self.alias[1:] != self.alias[:-1]])
+        ends = np.r_[starts[1:], len(self.alias)]
+        return [(self.alias[s], self.uuid[s], int(s), int(e)) for s, e in zip(starts, ends)]
+
+    def meta_dict(self, start: int, end: int) -> dict:
+        root: dict = {}
+        for _, path, numeric, label, scalar, values, null in self.columns:
+            if null[start:end].all():
+                continue  # no value for this pulse: left out, as a quantity missing from a SimDB entry
+            v = values[start:end]
+            if scalar:
+                x = v[~null[start:end]][0]  # a 0-D quantity is one value per pulse, as in SimDB
+                value: Any = int(x) if float(x).is_integer() else float(x)
+            elif numeric:
+                value = v.copy()
+            elif label and isinstance(v[0], str) and (v == v[0]).all():
+                value = v[0]  # constant top-level string (machine, dataset, ...): a plain label, as in SimDB
+            else:
+                value = [None if x is None or x != x else x for x in v]
+            _set_lake_path(root, path, value)
+        return root
+
+
+class LakeSimulation:
+    """One pulse of a lake table, with RemoteSimulation's interface (`alias`, `uuid`, `meta_dict()`)."""
+
+    has_files = False
+
+    def __init__(self, alias: str, uuid: str, table: _LakeColumns, start: int, end: int) -> None:
+        self.alias = alias
+        self.uuid = uuid
+        self._table, self._start, self._end = table, start, end
+        self._md: Optional[dict] = None
+
+    def meta_dict(self) -> dict:
+        """The nested dict meta_dict() gives for a SimDB entry, rebuilt from the pulse's rows: one value
+        per slice for every column, except constant top-level strings (machine, dataset, ...), which
+        are plain values like SimDB's labels. Columns with no value for this pulse are left out."""
+        if self._md is None:
+            self._md = self._table.meta_dict(self._start, self._end)
+        return self._md
+
+    def __repr__(self) -> str:
+        return f"LakeSimulation({self.alias!r})"
+
+
+_SCALAR_KEYS: dict[str, bool] = {}
+
+
+def _is_scalar_key(path: list[tuple[str, Optional[int]]]) -> bool:
+    """Whether a numeric lake column is a single value per pulse in SimDB: a 0-D summary IDS node
+    (per the Data Dictionary), or a top-level label such as `pulse`. Temporary-IDS variables
+    (unmapped.*, standard_name.*) and per-slice summary nodes stay arrays."""
+    if path[0][0] in ("unmapped", "standard_name"):
+        return False
+    dd_path = "/".join(name for name, _ in path)
+    if dd_path not in _SCALAR_KEYS:
+        try:
+            _SCALAR_KEYS[dd_path] = imas.IDSFactory().new("summary").metadata[dd_path].ndim == 0
+        except Exception:  # not a summary path: a SimDB label (pulse, ...) if top-level
+            _SCALAR_KEYS[dd_path] = len(path) == 1
+    return _SCALAR_KEYS[dd_path]
+
+
+def _parse_lake_key(key: str) -> list[tuple[str, Optional[int]]]:
+    """"a.b[0].c" -> [("a", None), ("b", 0), ("c", None)]."""
+    parts = []
+    for part in key.split("."):
+        m = _AOS_PART.fullmatch(part)
+        parts.append((m.group(1), int(m.group(2))) if m else (part, None))
+    return parts
+
+
+def _set_lake_path(root: dict, path: list[tuple[str, Optional[int]]], value: Any) -> None:
+    """Put `value` at `path` in the nested dict, creating dicts and AoS lists on the way."""
+    node: Any = root
+    for i, (name, index) in enumerate(path):
+        last = i == len(path) - 1
+        if not isinstance(node, dict):
+            return  # a value already sits where a structure is needed: keep the first
+        if index is None:
+            if last:
+                node[name] = value
+            else:
+                node = node.setdefault(name, {})
+        else:
+            items = node.setdefault(name, [])
+            if not isinstance(items, list):
+                return
+            items.extend({} for _ in range(index + 1 - len(items)))
+            if last:
+                items[index] = value
+            else:
+                node = items[index]
+
+
+class LakeDB:
+    """Drop-in for RemoteDB in the notebooks (sc.query_dataset / sc.query_selected), reading the
+    Parquet lake (load_lake) instead of querying SimDB pulse by pulse. Tables are loaded once."""
+
+    def __init__(self, remote: str = "itpa", lake: Optional[str] = None) -> None:
+        self.remote = remote
+        self.lake = lake
+        self._tables: dict[str, Any] = {}
+
+    def table(self, dataset: str) -> Any:
+        if dataset not in self._tables:
+            self._tables[dataset] = load_lake(dataset, self.remote, self.lake)
+            df = self._tables[dataset]
+            print(f"{dataset}: {df.attrs['source']} (synced {df.attrs['synced']})")
+        return self._tables[dataset]
+
+    def query(self, keys: Optional[Iterable[str]] = None, **filters: str) -> list[LakeSimulation]:
+        """Pulses whose columns equal every `key=value` filter (`dataset` selects the table), by alias.
+        `keys` (RemoteDB.query's metadata selection) is accepted and ignored: a table has every column."""
+        df = self.table(filters.pop("dataset"))
+        for key, value in filters.items():
+            df = df[df[key].astype(str) == str(value)] if key in df else df.iloc[0:0]
+        table = _LakeColumns(df)
+        return [LakeSimulation(alias, uuid, table, start, end) for alias, uuid, start, end in table.pulses()]
+
+
+def get_lake(remote: str = "itpa", lake: Optional[str] = None) -> LakeDB:
+    """Like get_db(), but the notebooks' queries read the Parquet lake (see load_lake)."""
+    return LakeDB(remote, lake)
 
 
 def guard(x: npt.ArrayLike) -> np.ndarray:

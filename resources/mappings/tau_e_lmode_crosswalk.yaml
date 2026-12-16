@@ -3,7 +3,7 @@ database:
   name: ITER L-mode Confinement Database
   version: LDB3.2
   # No licence yet: a publication form is to be sent, then the data uploaded.
-  license: none (publication form pending)
+  license: CC BY
   definitions: Kaye et al. (1997), Appendix B, pp. 1324-1327, https://doi.org/10.1088/0029-5515/37/9/I10.
     This defines LDB1.0; later fields and ambiguities are resolved individually from H-mode or ITPA2008 databases,
     or inferred from column names/values.

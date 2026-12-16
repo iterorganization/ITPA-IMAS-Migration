@@ -32,3 +32,9 @@ notebooks/figs/
 .DS_Store
 .vscode/
 .idea/
+
+# itpea-container image data, prepared from a lake (itpea-container/prepare_data.py)
+itpea-container/data/
+itpea-container/itpea-container-data.tar.gz
+itpea-container/snapshot/
+itpea-container/itpea-container-stack.tar.gz

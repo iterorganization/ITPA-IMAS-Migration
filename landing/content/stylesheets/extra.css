@@ -9,22 +9,46 @@
   font-size: 0.9em;
 }
 
-.md-typeset .pipeline {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+/* "How the data gets here": the five steps as a flow diagram, boxes joined by arrows
+   (a row on wide screens, a column on narrow ones), each with its step number and format. */
+.md-typeset .flow > ol {
+  display: flex;
+  gap: 1.8rem;
+  margin: 1.2em 0;
+  padding: 0;
+  list-style: none;
   counter-reset: step;
 }
 
-.md-typeset .pipeline > ol > li {
+.md-typeset .flow > ol > li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border: 0.05rem solid var(--md-default-fg-color--lightest);
+  border-top: 0.2rem solid var(--md-primary-fg-color);
+  border-radius: 0.2rem;
   counter-increment: step;
+  transition: border-color 125ms, box-shadow 125ms;
 }
 
-.md-typeset .pipeline > ol > li::before {
+.md-typeset .flow > ol > li:hover {
+  border-color: var(--md-primary-fg-color);
+  box-shadow: var(--md-shadow-z2);
+}
+
+.md-typeset .flow > ol > li > p { margin: 0.4em 0 0; }
+.md-typeset .flow > ol > li > p:last-child { font-size: 0.9em; color: var(--md-default-fg-color--light); }
+
+/* step number */
+.md-typeset .flow > ol > li::before {
   content: counter(step);
   display: inline-grid;
   place-items: center;
   width: 1.6em;
   height: 1.6em;
-  margin-bottom: 0.5em;
+  margin-right: 0.4em;
   border-radius: 50%;
   background: var(--md-primary-fg-color);
   color: var(--md-primary-bg-color);
@@ -32,7 +56,73 @@
   font-size: 0.85em;
 }
 
-.md-typeset .pipeline > ol > li:hover::before {
+.md-typeset .flow > ol > li > p:first-child { display: inline; }
+
+/* arrow to the next step */
+.md-typeset .flow > ol > li:not(:last-child)::after {
+  content: "\2192";
+  position: absolute;
+  top: 50%;
+  right: -1.55rem;
+  transform: translateY(-50%);
+  color: var(--md-primary-fg-color);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* format of the data at this step */
+.md-typeset .flow .flow-tag {
+  display: table;            /* own line, as wide as its text */
+  margin-top: 0.5em;
+  padding: 0 0.45em;
+  border-radius: 0.2rem;
+  background: var(--md-default-fg-color--lightest);
+  color: var(--md-default-fg-color--light);
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 60em) {
+  .md-typeset .flow > ol { flex-direction: column; gap: 1.6rem; }
+  .md-typeset .flow > ol > li:not(:last-child)::after {
+    content: "\2193";
+    top: auto;
+    bottom: -1.45rem;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* Home page tools: a row of small buttons under the title; what each opens is in its tooltip. */
+.md-typeset .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: -0.4em 0 1.2em;
+}
+
+.md-typeset .tools .tool {
+  padding: 0.25em 0.8em;
+  border: 0.1rem solid var(--md-primary-fg-color);
+  border-radius: 0.2rem;
+  color: var(--md-primary-fg-color);
+  font-size: 0.8em;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 125ms, border-color 125ms, color 125ms;
+}
+
+.md-typeset .tools .tool--primary {
+  background: var(--md-primary-fg-color);
+  color: var(--md-primary-bg-color);
+}
+
+.md-typeset .tools .tool:hover,
+.md-typeset .tools .tool:focus-visible {
   background: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
   color: var(--md-accent-bg-color);
 }

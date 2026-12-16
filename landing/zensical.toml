@@ -5,13 +5,13 @@ repo_url = "https://github.com/iterorganization/ITPA-IMAS-Migration"
 docs_dir = "content"
 site_dir = "dist/itpea-landing"
 copyright = "Data remain the property of the ITPA database contributors; cite the papers below when using them. © ITER Organization."
-extra_css = ["stylesheets/extra.css"]
+extra_css = ["stylesheets/extra.css", "stylesheets/explore.css"]
 nav = [
   { "Home" = "index.md" },
-  { "Data Explorer" = "/explore/" },
-  { "Pulse Catalogue" = "/dashboard/" },
-  { "SimDB API" = "/scenarios/api/" },
-  { "Parquet tables" = "#tables" },
+  { "Ingestion pipeline" = "pipeline.md" },
+  { "Parquet tables" = "tables.md" },
+  { "AI assistants (MCP)" = "mcp.md" },
+  { "Notebooks" = "notebooks.md" },
   { "Documentation" = [
     { "Migration Guide" = "https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration.md" },
     { "Data logbook" = "https://github.com/iterorganization/ITPA-IMAS-Migration/blob/main/docs/migration_data_logbook.md" },
@@ -25,6 +25,7 @@ md_in_html = {}
 [project.theme]
 variant = "classic"
 font = false
+custom_dir = "overrides"
 features = ["navigation.expand", "navigation.sections"]
 
 [[project.theme.palette]]
