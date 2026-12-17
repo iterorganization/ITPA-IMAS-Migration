@@ -28,9 +28,9 @@ The migration reference (crosswalk specification, SimDB ingestion) is in
 ## Ingesting into a SimDB server
 
 `idsmigration --remote <name>` sends one entry per pulse straight to a SimDB server from your simdb
-configuration (`simdb remote config list`), with no input files: single time-slice pulses as metadata
-only, pulses with several time-slices also with their HDF5 files written under
-`resources/results/<dataset>/` and uploaded:
+configuration (`simdb remote config list`), metadata only (no files are written or uploaded). Numeric
+arrays keep all their per-slice values (`{min, max, values}`), so the server needs a SimDB with
+`keep_values = True` in its `[server]` configuration; the run stops before sending anything otherwise:
 
 ```bash
 idsmigration -e p_lh_metal -d nfae39f2supp2.csv -m p_lh_metal_crosswalk.xlsx --remote itpa

@@ -61,8 +61,8 @@ above instead.
 - `notebooks/` analyse migrated data from a SimDB server (`SIMDB_REMOTE` in each
   setup cell). They read its Parquet lake (`db = sc.get_lake(...)`: one table per
   dataset, built daily on the VM by `notebooks/export_lake.py`, see `lake/`);
-  `sc.get_db(...)` queries SimDB's REST API directly instead and downloads and
-  caches the HDF5 files of multi-slice pulses in `~/.cache/itpa_simdb/`.
+  `sc.get_db(...)` queries SimDB's REST API directly instead; every value,
+  including per-slice arrays (`{min, max, values}`), comes from the metadata.
   `notebooks/_simdb_common.py` is their shared helper.
 - All three scripts find the repo root by walking up to `resources/` or
   `pyproject.toml`. That is why they need the editable install.
@@ -100,15 +100,14 @@ Output and SimDB:
 
 - Without `--simdb`, every pulse is written with `write_pulse_dir` to
   `resources/results/<experiment>/<machine>_<pulse>/` (HDF5 backend).
-- With `--simdb`, one entry is ingested per pulse, with no input files. SimDB
-  keeps a numeric array only as `{min, max}`, so:
-  - a single-slice pulse is metadata only. `summary_metadata` runs SimDB's
-    `load_imas_metadata` on the in-memory `summary` IDS.
-  - a multi-slice pulse is also written to HDF5 and attached as the entry's
-    output, and SimDB reads the `summary` metadata from those files.
-- In both cases `extract_variables` and `make_manifest` turn the `temporary`
-  IDS into manifest metadata: a variable with a sidecar `standard_names` entry
-  goes under `standard_name.*`, any other under `unmapped.*`.
+- With `--simdb`, one entry is ingested per pulse, metadata only (no HDF5,
+  no files). `summary_metadata` runs SimDB's `load_imas_metadata(...,
+  keep_values=True)` on the in-memory `summary` IDS, so numeric arrays keep
+  all per-slice values as `{min, max, values}` (needs SimDB with `keep_values`;
+  `--remote` also needs the server's `keep_values = True`).
+- `extract_variables` and `make_manifest` turn the `temporary` IDS into
+  manifest metadata: a variable with a sidecar `standard_names` entry goes
+  under `standard_name.*`, any other under `unmapped.*`.
 - `--remote` swaps the local DB for `upload_to_simdb_server.SimDBServerUploader`,
   passed as `db` (same `insert_simulation`/`delete_simulation` interface).
   `main(argv, db=...)` accepts any such object, which is handy for testing

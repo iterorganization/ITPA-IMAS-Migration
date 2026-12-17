@@ -13,6 +13,7 @@ See docs/migration.md for the crosswalk format and full behaviour reference.
 from typing import Any, NamedTuple
 import argparse
 import getpass
+import inspect
 import ast
 import builtins
 import collections
@@ -47,6 +48,7 @@ except ImportError:
 
 try:
     from simdb.imas.metadata import load_imas_metadata
+    from simdb.remote.models import _array_to_range
 except ImportError:
     load_imas_metadata = None
 
@@ -744,14 +746,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--simdb",
         action="store_true",
-        help="Ingest each migrated pulse into the local SimDB, single "
-        "time-slice pulses as metadata only, multi time-slice pulses as HDF5 output \t(requires the simdb package)",
+        help="Ingest each migrated pulse into the local SimDB as metadata only (all per-slice values kept, "
+        "no HDF5 files) \t(requires the simdb package)",
     )
     parser.add_argument(
         "--remote",
         metavar="NAME",
         help="Send the entries to the SimDB server NAME from your simdb configuration (`simdb remote config "
-        "list`) instead of the local SimDB, uploading the multi time-slice pulses' HDF5 files; implies --simdb",
+        "list`) instead of the local SimDB (the server must allow keep_values); implies --simdb",
     )
     parser.add_argument(
         "--replace",
@@ -1263,7 +1265,7 @@ def process_pulse(
 
 
 def extract_variables(temporary_ids: IDS) -> dict:
-    """Read scalars out of an in-memory `temporary` IDS into a {name: value} dict."""
+    """Read an in-memory `temporary` IDS into a {name: value} dict; numeric series keep all their values."""
     result: dict[str, Any] = {}
     for el in temporary_ids.constant_float0d:
         name = str(el.identifier.name)
@@ -1282,16 +1284,14 @@ def extract_variables(temporary_ids: IDS) -> dict:
         name = str(el.identifier.name)
         if name and el.value.has_value:
             result[name] = np.asarray(el.value)
-    # Dynamic temporary quantities carry a per-time-slice series; expose them as np.ndarray
-    # (the manifest metadata stores native types and ndarrays, but treats lists as nested structure).
-    for el in temporary_ids.dynamic_float1d:
-        name = str(el.identifier.name)
-        if name and el.value.data.has_value:
-            result[name] = np.asarray(el.value.data, dtype=float)
-    for el in temporary_ids.dynamic_integer1d:
-        name = str(el.identifier.name)
-        if name and el.value.data.has_value:
-            result[name] = np.asarray(el.value.data, dtype=int)
+    # Dynamic temporary quantities carry a per-time-slice series: stored as {min, max, values}.
+    for bucket, dtype in (("dynamic_float1d", float), ("dynamic_integer1d", int)):
+        for el in getattr(temporary_ids, bucket):
+            name = str(el.identifier.name)
+            if name and el.value.data.has_value:
+                value = _array_to_range(np.asarray(el.value.data, dtype=dtype), keep_values=True)
+                if value is not None:  # None: only empty values
+                    result[name] = value
     return result
 
 
@@ -1318,12 +1318,12 @@ def set_version_put(ids: IDS) -> None:
 
 
 def summary_metadata(pulse_ids: dict[str, IDS]) -> dict:
-    """SimDB metadata for the in-memory `summary` IDS.
+    """SimDB metadata for the in-memory `summary` IDS, arrays with all their values (keep_values).
 
     Runs SimDB's own reader `simdb.imas.metadata.load_imas_metadata`.
     """
     set_version_put(pulse_ids["summary"])
-    return load_imas_metadata({"summary": {"values": "all"}}, _InMemoryEntry(pulse_ids))
+    return load_imas_metadata({"summary": {"values": "all"}}, _InMemoryEntry(pulse_ids), keep_values=True)
 
 
 def make_manifest(
@@ -1333,16 +1333,12 @@ def make_manifest(
     variables: dict,
     name_kind: dict[str, str],
     summary_meta: dict,
-    pulse_dir: pathlib.Path | None = None,
     code: CodeInfo = CodeInfo(),
     database: dict | None = None,
 ) -> "Manifest":
-    """Build a SimDB Manifest for one migrated pulse (one entry per pulse).
+    """Build a SimDB Manifest for one migrated pulse (one entry per pulse, metadata only, no files).
 
-    With `pulse_dir` (a multi-slice pulse), the HDF5 entry there is
-    the manifest's output: SimDB reads the `summary` metadata from it, and a push uploads its files.
-    Without it the entry is metadata only, and `summary_meta` (from `summary_metadata`) carries the
-    `summary` values that SimDB would otherwise read from an HDF5 output. `variables` (from
+    `summary_meta` (from `summary_metadata`) carries the `summary` values. `variables` (from
     extract_variables) is split into "standard_name" and "unmapped" metadata groups per `name_kind`
     (from temp_var_name), so each is queryable as standard_name.<name> or unmapped.<name>. `code`
     identifies the migration code (empty fields omitted); it matches the `summary` IDS's own `code`
@@ -1366,10 +1362,7 @@ def make_manifest(
         metadata.append({"standard_name": standard_vars})
     if unmapped_vars:
         metadata.append({"unmapped": unmapped_vars})
-    outputs = []
-    if pulse_dir is not None:
-        outputs.append({"uri": f"imas:hdf5?path={pathlib.Path(pulse_dir).resolve().as_posix()}"})
-    data = {"manifest_version": 2, "alias": alias, "inputs": [], "outputs": outputs, "metadata": metadata}
+    data = {"manifest_version": 2, "alias": alias, "inputs": [], "outputs": [], "metadata": metadata}
     manifest_path = pathlib.Path.cwd() / "manifest.yaml"
     if hasattr(Manifest, "model_validate"):  # SimDB with the Pydantic Manifest: fields must go through validation
         m = Manifest.model_validate(data, context={"base_path": manifest_path.parent})
@@ -1436,10 +1429,9 @@ def run_migration(
     ordered time-slices). With `--per-time-slice`, one IDS set per CSV row.
 
     Without `simdb_enabled`, every pulse's IDSs are written to HDF5 under `output_dir`. With it,
-    one SimDB entry is ingested per pulse, holding the `summary` values and the `temporary` IDS
-    quantities as `variables` metadata, with no input files. A single-slice pulse is metadata only
-    (its values are exact; see `summary_metadata`). A pulse with several time-slices is also written
-    to HDF5 under `output_dir` and attached as the entry's output, the files keep the per-slice values.
+    nothing is written to disk: one SimDB entry is ingested per pulse, metadata only, holding the
+    `summary` values and the `temporary` IDS quantities, numeric arrays with all their per-slice
+    values (SimDB keep_values).
 
     `header` (comment, creation date, provenance, code; see `new_ids`) is stamped onto every root
     in every pulse; its `code` also goes into each SimDB manifest, as does `database` (the sidecar
@@ -1548,27 +1540,21 @@ def run_migration(
     last_report = start
 
     for dir_name, machine, alias, progress_label, pulse_ids in units:
-        # Under --simdb only multi-slice pulses get HDF5 files: SimDB keeps a numeric array only as
-        # {min, max}, so their per-slice values would otherwise be lost. Single-slice pulses are exact.
-        multi_slice = len(pulse_ids["summary"].time) > 1 if "summary" in pulse_ids else False
-        pulse_dir = None
-        if not simdb_enabled or multi_slice:
-            pulse_dir = write_pulse_dir(output_dir, dir_name, pulse_ids)
+        if not simdb_enabled:
+            write_pulse_dir(output_dir, dir_name, pulse_ids)
             written += 1
         done += 1
 
         if simdb_enabled:
             temp_ids = pulse_ids.get("temporary")
             variables = extract_variables(temp_ids) if temp_ids is not None else {}
-            summary_meta = {} if pulse_dir is not None else summary_metadata(pulse_ids)
             manifest = make_manifest(
                 dataset,
                 machine,
                 alias,
                 variables,
                 temp_name_kind,
-                summary_meta,
-                pulse_dir,
+                summary_metadata(pulse_ids),
                 header.code or CodeInfo(),
                 database,
             )
@@ -1579,7 +1565,7 @@ def run_migration(
 
         last_report = report_progress(done, total, progress_label, start, last_report)
 
-    report_summary("Processed", done, total, start, f" ({written} written as HDF5 to {output_dir})")
+    report_summary("Processed", done, total, start, f" ({written} written as HDF5 to {output_dir})" if written else "")
     if simdb_enabled:
         report_summary("Ingested", ingested, done, start, " into SimDB")
         if failed:
@@ -1639,8 +1625,10 @@ def main(argv: list[str] | None = None, db: Any = None) -> None:
     if args.simdb and not SIMDB_AVAILABLE:
         print("WARNING: --simdb given but the 'simdb' package is not importable -- skipping ingestion")
     simdb_enabled = args.simdb and SIMDB_AVAILABLE
-    if simdb_enabled and load_imas_metadata is None:
-        raise SystemExit("--simdb needs a SimDB version providing simdb.imas.metadata.load_imas_metadata")
+    if simdb_enabled and (
+        load_imas_metadata is None or "keep_values" not in inspect.signature(load_imas_metadata).parameters
+    ):
+        raise SystemExit("--simdb needs a SimDB version with keep_values (load_imas_metadata(..., keep_values=))")
     config = None
     uploader = None
     if simdb_enabled:
