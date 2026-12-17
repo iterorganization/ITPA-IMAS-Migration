@@ -4,10 +4,8 @@ services:
   exporter:
     image: ${LAKE_IMAGE:-itpa-lake:local}
     user: "${LAKE_UID:?set LAKE_UID in /etc/itpa-lake/itpa-lake.env}:${LAKE_GID:?set LAKE_GID in /etc/itpa-lake/itpa-lake.env}"
-    command: ["--lake", "/lake", "--remote", "itpa-internal", "--files-root", "/data/simdb/simulations"]
+    command: ["--lake", "/lake", "--remote", "itpa-internal"]
     volumes:
-      # SimDB's upload folder, at the same path as in the SimDB containers, read-only.
-      - ${SIMDB_UPLOAD_DIR:-/opt/simdb-server/upload_folder}:/data/simdb/simulations:ro
       - ${LAKE_DIR:-/srv/itpa-lake}:/lake
     networks: [landing]
     cpus: ${LAKE_CPUS:-2}

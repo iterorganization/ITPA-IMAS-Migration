@@ -16,8 +16,9 @@ new UUID); pulses deleted from the server or marked `replaced_by` are dropped. `
     python export_lake.py --lake /scratch/users/$USER/itpa-lake --dataset p_lh_metal
     python export_lake.py --lake /scratch/users/$USER/itpa-lake            # all four datasets
 
-On the server VM it runs in a container (lake/) with --files-root pointing at the read-only mount of
-SimDB's upload folder, so HDF5 files are read in place instead of downloaded.
+Every value is read from the entries' SimDB metadata (per-slice arrays are kept there when the pulses
+were uploaded with `keep_values`); no IMAS files are read. On the server VM it runs in a
+container (lake/).
 
 Then, in a notebook: sc.load_lake("p_lh_metal") (local lake, else the server's /data/), or
 pd.read_parquet("<lake>/p_lh_metal.parquet").
@@ -338,11 +339,6 @@ def main(argv: list[str] | None = None) -> int:
         default=pathlib.Path(os.environ.get("ITPA_MAPPINGS", DEFAULT_MAPPINGS)),
         help="directory of the crosswalk CSVs <dataset>_crosswalk.csv (default: $ITPA_MAPPINGS or resources/mappings/csv)",
     )
-    parser.add_argument(
-        "--files-root",
-        help="SimDB upload folder mounted locally: read HDF5 files there instead of downloading them "
-        "(default: $ITPA_SIMDB_FILES)",
-    )
     args = parser.parse_args(argv)
 
     lake = args.lake.expanduser()
@@ -358,9 +354,9 @@ def main(argv: list[str] | None = None) -> int:
         write_dictionary(lake, args.mappings, manifest)
         return 0
 
-    db = sc.get_db(args.remote, files_root=args.files_root)
+    db = sc.get_db(args.remote)
     manifest["remote"] = db.remote
-    manifest["hdf5_from"] = str(db.files_root) if db.files_root else "API download"
+    manifest.pop("hdf5_from", None)  # written by earlier versions, which read multi-slice pulses from HDF5
     manifest["server_version"] = str(getattr(db.api, "server_version", ""))
     changed = False
     for ds in args.dataset or DATASETS:
@@ -375,7 +371,6 @@ def main(argv: list[str] | None = None) -> int:
     tmp = manifest_path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(manifest, indent=1) + "\n")
     tmp.rename(manifest_path)
-    sc.report()
     return 1 if any(d["failed"] for d in manifest["datasets"].values()) else 0
 
 

@@ -68,10 +68,10 @@ cell (`SIMDB_REMOTE = "itpa"`, a remote from `simdb remote config list`, whose F
 `db = sc.get_lake(SIMDB_REMOTE)`. `sc.query_dataset` / `sc.query_selected` and `sim.meta_dict()` then work as with
 SimDB, from the table. To query SimDB directly instead, use `db = sc.get_db(SIMDB_REMOTE)`:
 
-Each entry is one pulse. SimDB stores a numeric array only as `{min, max}`, which is exact for a single
-time-slice pulse. For a pulse with several time-slices `_simdb_common` downloads its HDF5 files once
-through the API into a cache (`~/.cache/itpa_simdb/`) and
-uses the full per-slice arrays. `sc.report()` counts the pulses read from HDF5.
+Each entry is one pulse, read entirely from its SimDB metadata. SimDB stores a
+numeric array as `{min, max, values}` when it was uploaded with `keep_values`, so a pulse with several
+time-slices gets its full per-slice arrays; an entry uploaded without it has only `{min, max}`, and
+`meta_dict()` raises for it unless it is a single time-slice pulse.
 
 ### Parquet lake
 

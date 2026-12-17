@@ -58,6 +58,5 @@ From SDCC or a laptop (through the F5): `sc.load_lake("p_lh_metal")` in a notebo
 |---|---|
 | `network itpea-landing ... not found` | Landing page not updated or not running: step 3 |
 | `401` / `No username or password given` | The internal port is missing: `sudo make -C landing update`; check `docker exec itpea-landing nginx -T \| grep 8090` |
-| `Permission denied` under `/data/simdb/simulations` | `LAKE_UID`/`LAKE_GID` differ from the upload folder's owner (`stat -c '%u:%g' /opt/simdb-server/upload_folder`). With the right owner, check SELinux (`getenforce`; `ausearch -m avc -ts recent`) |
-| `expected one IMAS HDF5 entry (master.h5)` | That entry's files are not where SimDB normally copies them; listed under `failed` in `_manifest.json`, the others are written |
+| `... is a range {...} without its values` | The dataset was uploaded before SimDB stored array values: re-ingest it with `idsmigration --remote ... --replace`. Listed under `failed` in `_manifest.json`, the others are written |
 | `/data/` returns 404 | `LANDING_LAKE_DIR` / `LAKE_DIR` differ, or no sync has run yet |

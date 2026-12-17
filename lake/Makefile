@@ -18,7 +18,7 @@ envfile := $(etcdir)/$(NAME).env
 IMAGE ?= itpa-lake:local
 SIMDB_REF ?= develop
 # Same arguments as `command` in docker-compose.yml.
-EXPORT_ARGS := --lake /lake --remote itpa-internal --files-root /data/simdb/simulations
+EXPORT_ARGS := --lake /lake --remote itpa-internal
 
 .PHONY: help image copy-files env install update sync full rebuild status logs uninstall
 

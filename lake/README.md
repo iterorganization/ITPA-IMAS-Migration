@@ -7,7 +7,7 @@ Notebooks read it with `sc.load_lake("<dataset>")` instead of querying SimDB pul
 ```
 SimDB server :5000 ◄── landing nginx :8090 (internal, GET only, fixed user lake-exporter)
                                 ▲
-upload folder (read-only) ──► exporter container (itpa-lake-sync.service, daily timer)
+                              exporter container (itpa-lake-sync.service, daily timer)
                                 │  notebooks/export_lake.py: only new pulses, removes deleted/replaced
                                 ▼
                          /srv/itpa-lake ──► landing nginx /data/ ──► F5 ──► notebooks
@@ -16,8 +16,9 @@ upload folder (read-only) ──► exporter container (itpa-lake-sync.service, 
 - **Metadata** comes from the SimDB API through the landing nginx's internal port (`landing/nginx/templates/internal.conf.template`).
   It is reachable only from containers on the `itpea-landing` Docker network, accepts only GET/HEAD and sends SimDB
   the user `lake-exporter`, so the exporter cannot change SimDB.
-- **HDF5 files** of multi-slice pulses are read in place from SimDB's upload folder, mounted read-only at the path the
-  SimDB containers use (`/data/simdb/simulations/<simulation uuid>/`); nothing is downloaded.
+- **Per-slice values** of multi-slice pulses come from the same metadata: SimDB keeps a numeric array's values in its
+  JSONB metadata (`{min, max, values}`) when the pulse was uploaded with `keep_values`. No IMAS files are
+  read, so SimDB's upload folder is not mounted.
 - **Typed, self-describing tables**: each table is written with explicit column types (IMAS DD type, or the
   crosswalk's `csv_dtype` for `unmapped.*`) and each column's description, unit, DD path and source column in the
   Parquet field metadata (`notebooks/lake_dictionary.py`). The same is written to `dictionary.json` (served at
