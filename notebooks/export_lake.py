@@ -64,10 +64,10 @@ def flatten(d: dict, prefix: str = "") -> Iterator[tuple[str, Any]]:
 
 
 def clean(v: Any) -> Any:
-    """A plain Python value for Arrow: IMAS empty sentinels -> None, other objects -> str."""
+    """A plain Python value for Arrow: NaN and IMAS empty sentinels -> None, other objects -> str."""
     if isinstance(v, np.generic):
         v = v.item()
-    if isinstance(v, float) and abs(v) >= abs(EMPTY_FLOAT):
+    if isinstance(v, float) and (v != v or abs(v) >= abs(EMPTY_FLOAT)):  # v != v: NaN (a missing slice)
         return None
     if isinstance(v, int) and not isinstance(v, bool) and v == EMPTY_INT:
         return None
